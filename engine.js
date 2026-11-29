@@ -1,6 +1,6 @@
 import {festivalChange,festivalView,teamOf} from './festival.js';
 import {animals,animalId} from './animals.js';
-import {questions,publicQuestion} from './questions.js';
+import {questions,publicQuestion,answerOf,roles,roleOf,roleCard} from './questions.js';
 export class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const deny=()=>{throw new GameError("입장 정보를 확인해 줘.",403)};
 function cleanName(room,raw,self){
@@ -14,6 +14,10 @@ function findByName(room,name){
  return hit;
 }
 const teacherTools=['rename','kick','allow','team','balance'];
+const limits=[0,10,15,20,30];
+const limitOf=room=>limits.includes(room.limit)?room.limit:20;
+// 방금까지 공개된 문항 기준 연속 정답 수
+function streakOf(player,before){let n=0;for(let k=before-1;k>=0&&player.answers?.[k]?.correct;k--)n++;return n}
 export function stats(player,before=Infinity){
  const answers=Object.values(player.answers||{}).filter(a=>a && a.index<before), correct=answers.filter(a=>a.correct);
  const accuracy=answers.length?Math.round(correct.length*100/answers.length):0;
@@ -30,7 +34,7 @@ export function mutate(room,action,body,token,now){
  room.players||={};
  const i=room.index;
  if(action.startsWith('field'))return festivalChange(room,action,body,token);
- if(room.festival?.active&&!['rank','join',...teacherTools].includes(action))throw new GameError('팀 박 터뜨리기가 진행 중이야.');
+ if(room.festival?.active&&!['rank','join','timer',...teacherTools].includes(action))throw new GameError('팀 박 터뜨리기가 진행 중이야.');
  if(action==='join'){
    if(room.players[token])return;
    const ended=room.phase==='end'&&!(room.festival?.active&&room.festival.phase!=='end');
@@ -57,8 +61,9 @@ export function mutate(room,action,body,token,now){
    const p=room.players[token];if(!p)deny();p.answers||={};
    if(p.answers[body.index])return;
    if(room.phase!=='open'||i!==body.index)throw new GameError("이 문제의 제출이 마감됐어.");
-   if(!Number.isInteger(body.choice)||body.choice<0||body.choice>=publicQuestion(i).options.length)throw new GameError("보기를 골라 줘.");
-   p.answers[i]={index:i,choice:body.choice,correct:body.choice===questions[i].answer,ms:Math.max(0,now-room.start)};
+   if(limitOf(room)&&now>room.start+limitOf(room)*1000+2500)throw new GameError("시간이 끝났어.");
+   if(!Number.isInteger(body.choice)||body.choice<0||body.choice>=(questions[i].options||[0,1]).length)throw new GameError("보기를 골라 줘.");
+   p.answers[i]={index:i,choice:body.choice,correct:body.choice===answerOf(i,p.seat),ms:Math.max(0,now-room.start)};
    return;
  }
  if(action==='rename'&&token!==room.owner){
@@ -79,6 +84,7 @@ export function mutate(room,action,body,token,now){
    return;
  }
  if(action==='rank'){room.show=body.show===true;return}
+ if(action==='timer'){if(!limits.includes(body.seconds))throw new GameError('제한 시간을 골라 줘.');room.limit=body.seconds;return}
  if(body.phase!==room.phase||body.index!==i) return;
  if(action==='end'){room.phase='end';return}
  if(action==='reveal'&&room.phase==='open'){room.phase='reveal';return}
@@ -88,15 +94,22 @@ export function mutate(room,action,body,token,now){
  }
  throw new GameError("현재 단계에서 사용할 수 없는 진행 방식이야.");
 }
-export function view(room,token){
+export function view(room,token,now=Date.now()){
  const teacher=room.owner===token,p=(room.players||{})[token];if(!teacher&&!p)deny();
- const q=questions[room.index],revealed=room.phase==='reveal'||room.phase==='end';
+ const q=questions[room.index],revealed=room.phase==='reveal'||room.phase==='end',flag=!!q?.news;
+ const shown=room.phase==='open'?room.index:room.index+1,card=flag&&p?roleCard(room.index,roleOf(p.seat,room.index)):null;
  const players=Object.values(room.players||{}),cur=p?.answers?.[room.index];
- const out={teacher,code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index),length:questions.length};
+ const out={teacher,code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index,p&&flag?roleOf(p.seat,room.index):null),length:questions.length,limit:limitOf(room)};
+ if(room.phase==='open'&&out.limit)out.deadline=room.start+out.limit*1000;
  if(room.festival)out.festival=festivalView(room,p,teacher);
- if(q&&revealed)Object.assign(out,{correct:q.answer,why:q.why});
- if(p){out.mine={name:p.name,animal:animalId(p.animal),choice:cur?.choice};if(revealed)out.mine.stats=stats(p);if(room.phase==='end')out.review=Object.entries(p.answers||{}).filter(([,a])=>a).map(([k,a])=>({q:questions[k].who,choice:publicQuestion(k).options[a.choice],correct:a.correct,why:questions[k].why}));}
- out.people=players.map((student,i)=>{const a=student.answers?.[room.index];return {name:student.name,animal:animalId(student.animal),seat:student.seat??i,team:teamOf(student),...(teacher&&student.rejoinUntil>Date.now()?{rejoin:true}:{}),submitted:!!a,...(a&&(teacher||revealed)?{choice:a.choice}:{})}}).sort((a,b)=>a.seat-b.seat);
+ if(q&&revealed&&!flag)Object.assign(out,{correct:q.answer,why:q.why});
+ if(card&&revealed)Object.assign(out,{correct:card.answer,why:card.why});
+ if(flag&&teacher)out.cards=roles.map(role=>{
+  const c=roleCard(room.index,role),mates=players.filter(s=>roleOf(s.seat,room.index)===role);
+  return {name:role.name,line:c.line,...(revealed?{answer:c.answer,why:c.why,right:mates.filter(s=>s.answers?.[room.index]?.correct).length,total:mates.length}:{})};
+ });
+ if(p){out.mine={name:p.name,animal:animalId(p.animal),choice:cur?.choice,streak:streakOf(p,shown)};if(revealed)out.mine.stats=stats(p);if(room.phase==='end')out.review=Object.entries(p.answers||{}).filter(([,a])=>a).map(([k,a])=>{const c=questions[k].news?roleCard(+k,roleOf(p.seat,+k)):questions[k];return {q:c.who,choice:publicQuestion(k,roles[0]).options[a.choice],correct:a.correct,why:c.why}});}
+ out.people=players.map((student,i)=>{const a=student.answers?.[room.index];return {name:student.name,animal:animalId(student.animal),seat:student.seat??i,team:teamOf(student),streak:streakOf(student,shown),...(flag?{role:roleOf(student.seat??i,room.index).short}:{}),...(teacher&&student.rejoinUntil>now?{rejoin:true}:{}),submitted:!!a,...(a&&(teacher||revealed)?{choice:a.choice}:{}),...(a&&revealed?{right:a.correct}:{})}}).sort((a,b)=>a.seat-b.seat);
  if(teacher)out.results=ranked(room);
  if(room.show&&!teacher){out.results=ranked(room,room.phase==="open"?room.index:Infinity).map(({marks,...r})=>r);}
  return out;

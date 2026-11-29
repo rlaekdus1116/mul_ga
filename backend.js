@@ -20,13 +20,15 @@ export const pages={student:'./',teacher:'teacher.html',settings:false,isTeacher
 
 const fail=(message,status)=>Object.assign(Error(message),{status});
 const offline=()=>fail('서버에 연결할 수 없어. 인터넷 연결을 확인해 줘.',503);
-let loading;
+let loading,offset=0;
+// Firebase 서버 시각에 맞춘 현재 시각(제한 시간 표시·기록용)
+export const clock=()=>Date.now()+offset;
 function firebase(){
  return loading||=(async()=>{
   const [{initializeApp},d]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-database.js')]);
-  const db=d.getDatabase(initializeApp(FIREBASE_CONFIG));let offset=0;
+  const db=d.getDatabase(initializeApp(FIREBASE_CONFIG));
   d.onValue(d.ref(db,'.info/serverTimeOffset'),s=>{offset=s.val()||0});
-  return {d,db,now:()=>Date.now()+offset};
+  return {d,db};
  })().catch(()=>{loading=null;throw offline()});
 }
 // Realtime Database는 숫자 키 객체를 배열로 바꾸고 빈 값을 지운다. 엔진이 쓰는 모양으로 되돌린다.
@@ -58,7 +60,7 @@ export async function call(path,b,auth){
    const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
    const room={code,label:String(b?.label||'우리 반').trim().slice(0,35)||'우리 반',owner:token,phase:'lobby',index:-1,show:false,start:0,storage:'Firebase'};
    const r=await run(code,cur=>cur===null?room:undefined);
-   if(r.committed)return view(tidy(r.snapshot.val()),token);
+   if(r.committed)return view(tidy(r.snapshot.val()),token,clock());
   }
   throw fail('수업방을 다시 만들어 줘.',409);
  }
@@ -68,17 +70,17 @@ export async function call(path,b,auth){
  if(w.denied)throw fail('Firebase에서 수업방을 읽을 수 없어. 데이터베이스 규칙(rooms)을 확인해 줘.',502);
  const missing=()=>fail('반 코드에 맞는 수업방이 없어. 여섯 자리를 확인해 줘.',404);
  try{
-  if(action==='state'){if(!w.room)throw missing();return view(w.room,token)}
+  if(action==='state'){if(!w.room)throw missing();return view(w.room,token,clock())}
   let stop=null;
   const r=await run(code,cur=>{
    stop=null;if(cur===null)return cur;
    const room=tidy(cur);
-   try{mutate(room,action,b||{},token,f.now())}catch(e){stop=e;return}
+   try{mutate(room,action,b||{},token,clock())}catch(e){stop=e;return}
    return JSON.parse(JSON.stringify(room));
   });
   if(stop)throw stop;
   const room=tidy(r.snapshot.val());if(!room)throw missing();
-  w.room=room;return view(room,token);
+  w.room=room;return view(room,token,clock());
  }catch(e){
   if(e instanceof GameError||e.status)throw fail(e.message,e.status);
   throw fail('연결이 잠시 끊겼어. 잠시 후 다시 시도해 줘.',503);

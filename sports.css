@@ -61,3 +61,18 @@ body>header{position:sticky;top:0;z-index:10;background:#fffcf2;border-bottom:3p
 @keyframes submit-nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.08);box-shadow:0 0 0 7px #ffe08a55}}
 @media(prefers-reduced-motion:reduce){.club button.gold[data-submit]:not(:disabled){animation:none}}
 @media(max-width:750px){.handbar [data-picked],.handbar [data-picked].ready{font-size:12px;text-align:center;line-height:1.3}.club button.gold[data-submit]{font-size:15px;padding:8px 10px;white-space:nowrap}}
+
+/* 역할 카드, 제한 시간, 연속 정답 */
+.rolechip,.streak{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:-2px;white-space:nowrap;font-style:normal;font-weight:800;font-size:var(--label,14px);line-height:1.3;padding:1px 7px;border-radius:20px;background:#fff9e2;color:#2d4234;border:1px solid #b5905b}
+.streak{left:auto;right:0;top:16%;transform:rotate(8deg);background:#ff7a3d;color:#fff;border-color:#b6451b}
+.clubmate.miss .figurine img{filter:grayscale(.85) brightness(.9);opacity:.72}
+.clubhead .timer{font:900 20px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#ffdb84;color:#253925;border-radius:9px;padding:6px 10px;min-width:56px;text-align:center}
+.clubhead .timer.hurry{background:#e5533d;color:#fff;animation:submit-nudge .6s ease-in-out infinite}
+.clubq{position:relative}.timebar{position:absolute;left:0;bottom:-3px;height:3px;background:#e5533d;transition:width .25s linear}
+.rolecards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.rolecard{display:grid;gap:1px;background:#fff;border:1px solid #d9cfb4;border-radius:9px;padding:6px 9px;font-size:13px;line-height:1.35}
+.rolecard b{font-size:13px;color:#566444}.rolecard span{font-weight:800;font-size:15px}.rolecard em{font-style:normal;font-weight:800;font-size:13px}
+.rolecard.a0{background:#dcebfb;border-color:#2466aa}.rolecard.a0 em{color:#1c5490}.rolecard.a1{background:#f3f0e6;border-color:#8a8672}.rolecard.a1 em{color:#5d5a48}
+.timerpick{margin-top:12px;gap:5px}.timerpick b{font-size:14px;margin-right:4px}.timerpick .small{padding:6px 9px}.timerpick .small[aria-pressed=true]{background:#21685d;color:#fff;border-color:#1c5d51}
+@media(max-width:750px){.rolecards{grid-template-columns:repeat(2,minmax(0,1fr))}.clubhead .timer{font-size:16px;min-width:46px;padding:5px 7px}}
+.qpop-card strong{display:inline-block;margin-bottom:12px;padding:6px 16px;border-radius:30px;background:#21685d;color:#fffbea;font-size:clamp(18px,2.4vw,26px);font-weight:900}

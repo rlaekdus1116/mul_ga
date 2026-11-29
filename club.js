@@ -1,9 +1,9 @@
 import {animals,animalId,animalSprite,poseShift} from './animals.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
-let key='',seen='',draft=null,focused=false,masked=true,watch;
+let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0;
 function exitFocus(){focused=false;document.body.classList.remove('club-focus');const b=document.querySelector('[data-expand]');if(b)b.textContent='광장 전체화면'}
-export function leaveClub(){watch?.disconnect();if(focused&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});exitFocus()}
+export function leaveClub(){clearInterval(ticker);ticker=null;watch?.disconnect();if(focused&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});exitFocus()}
 document.addEventListener('fullscreenchange',()=>{if(focused&&!document.fullscreenElement)exitFocus()});
 document.addEventListener('keydown',e=>{if(focused&&e.key==='Escape')exitFocus()});
 function visible(s){return s.phase==='reveal'||(s.teacher&&!masked)}
@@ -17,7 +17,7 @@ function people(s,pending){
    const pick=choice(s,p,pending),own=p.name===s.mine?.name,answered=Number.isInteger(pick),quiz=s.question?.quiz;
    const pose=answered&&!quiz?poses[pick]:'neutral',badge=answered?(quiz?(pick+1)+'번':names[pick]):p.submitted?'제출':'';
    const interactive=own&&!quiz&&s.phase==='open'&&s.mine.choice==null&&!pending;
-   return '<div class="clubmate '+(own?'myself':'')+'"><div class="figurine"><img src="'+animalSprite(p.animal,pose)+'" style="translate:'+poseShift(p.animal,pose)+'% 0" draggable="false" alt="'+animals[animalId(p.animal)]+'">'+(interactive?'<button data-hand="0" aria-label="내 왼손 청기"></button><button data-hand="1" aria-label="내 오른손 백기"></button>':'')+'</div><span class="nametag" title="'+esc(p.name)+'">'+(own?'나 · ':'')+esc(p.name)+(badge?' <b>'+badge+'</b>':'')+'</span></div>';
+   return '<div class="clubmate '+(own?'myself':'')+(p.right===false?' miss':'')+'"><div class="figurine">'+(p.role?'<i class="rolechip">'+esc(p.role)+'</i>':'')+(p.streak>1?'<i class="streak">연속 '+p.streak+'</i>':'')+'<img src="'+animalSprite(p.animal,pose)+'" style="translate:'+poseShift(p.animal,pose)+'% 0" draggable="false" alt="'+animals[animalId(p.animal)]+'">'+(interactive?'<button data-hand="0" aria-label="내 왼손 청기"></button><button data-hand="1" aria-label="내 오른손 백기"></button>':'')+'</div><span class="nametag" title="'+esc(p.name)+'">'+(own?'나 · ':'')+esc(p.name)+(badge?' <b>'+badge+'</b>':'')+'</span></div>';
  }).join('');
 }
 function footer(s,pending){
@@ -31,10 +31,10 @@ function footer(s,pending){
 }
 export function clubCard(s,pending){
  if(key!==s.code+'/'+s.index){draft=null;key=s.code+'/'+s.index}
- return '<section class="club"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span data-count></span>'+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
- (s.question?'<div class="clubq"><b>'+esc(s.question.who)+'</b><p>'+esc(s.question.text)+'</p></div>':'')+
- '<div class="clubstage"><div class="seats"></div>'+(s.question&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?'<div class="qpop"><div class="qpop-card"><small>'+esc(s.question.who)+'</small><p>'+esc(s.question.text)+'</p><button class="gold" data-qpop>'+(s.question.quiz?'확인했어, 답 고르기':'확인했어, 깃발 들기')+'</button></div></div>':'')+'</div>'+footer(s,pending)+
- (s.phase==='reveal'?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>':'')+'</section>';
+ return '<section class="club"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span class="timer" data-timer hidden></span><span data-count></span>'+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
+ (s.question?'<div class="clubq"><b>'+esc(s.question.who)+'</b><p>'+esc(s.question.text)+'</p>'+(s.cards?'<div class="rolecards">'+s.cards.map(c=>'<div class="rolecard'+(c.answer!=null?' a'+c.answer:'')+'"><b>'+esc(c.name)+'</b><span>'+esc(c.line)+'</span>'+(c.answer!=null?'<em>'+names[c.answer]+' · '+(c.answer?'불리':'유리')+'　맞힘 '+c.right+'/'+c.total+'</em>':'')+'</div>').join('')+'</div>':'')+'<i class="timebar" data-timebar hidden></i></div>':'')+
+ '<div class="clubstage"><div class="seats"></div>'+(s.question&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?'<div class="qpop"><div class="qpop-card"><small>'+esc(s.question.who.split(' · ')[0])+'</small>'+(s.question.who.includes(' · ')?'<strong>'+esc(s.question.who.split(' · ')[1])+'</strong>':'')+'<p>'+esc(s.question.text)+'</p><button class="gold" data-qpop>'+(s.question.quiz?'확인했어, 답 고르기':'확인했어, 깃발 들기')+'</button></div></div>':'')+'</div>'+footer(s,pending)+
+ (s.phase==='reveal'&&s.correct!=null?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>':'')+'</section>';
 }
 function layout(list){
  const count=list.children.length,w=list.clientWidth,h=list.clientHeight;if(!w||!h||!count)return;
@@ -50,7 +50,22 @@ export function refreshClub(s,pending=null){
  const mask=root.querySelector('[data-mask]');if(mask)mask.textContent=masked?'제출 깃발 보기':'투사용 깃발 가리기';
  const send=root.querySelector('[data-submit]');if(send){send.disabled=draft==null;const picked=root.querySelector('[data-picked]');picked.textContent=draft==null?'① 손을 눌러 깃발 들기':names[draft]+' 들었어 · ② 제출을 눌러야 끝나!';picked.classList.toggle('ready',draft!=null);root.querySelectorAll('.handbar [data-hand]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.hand)===draft)))}
 }
-export function bindClub(s,{pending=null,submit,next}){
+function tick(){
+ const root=document.querySelector('.club'),s=root?.clubState;
+ if(!s){clearInterval(ticker);ticker=null;return}
+ const el=root.querySelector('[data-timer]'),bar=root.querySelector('[data-timebar]'),on=s.phase==='open'&&s.deadline&&hooks.clock;
+ el.hidden=!on;if(bar)bar.hidden=!on;if(!on)return;
+ const left=s.deadline-hooks.clock(),now=Date.now();
+ el.textContent=left>0?Math.ceil(left/1000)+'초':'시간 끝';el.classList.toggle('hurry',left<=5000);
+ if(bar)bar.style.width=Math.max(0,Math.min(100,left/(s.limit*10)))+'%';
+ if(now-autoAt<2000)return;
+ if(s.teacher){
+  const full=s.count>0&&s.submitted>=s.count;fullSince=full?fullSince||now:0;
+  if(left<=-1200||(full&&now-fullSince>1200)){autoAt=now;hooks.next()}
+ }else if(left<=0&&s.mine?.choice==null&&!root.clubPending&&draft!=null){autoAt=now;hooks.submit(draft)}
+}
+export function bindClub(s,{pending=null,submit,next,clock}){
+ hooks={submit,next,clock};fullSince=0;if(!ticker)ticker=setInterval(tick,250);
  const root=document.querySelector('.club');if(!root)return;refreshClub(s,pending);const list=root.querySelector('.seats');
  if(s.mine&&!s.teacher)for(const pose of ['neutral',...poses])new Image().src=animalSprite(s.mine.animal,pose);
 watch?.disconnect();watch=new ResizeObserver(()=>layout(list));watch.observe(list);
