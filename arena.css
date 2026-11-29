@@ -78,3 +78,17 @@ h1,h2,h3{word-break:keep-all}
 @media(prefers-reduced-motion:reduce){.aimable .paper-gourd{animation:none}.lane-toast{transition:none}}
 
 .aim-target{width:auto;aspect-ratio:280/308;max-width:100%}.aim-target .paper-gourd{display:block}
+
+/* 줄다리기 */
+.lanes[hidden],.tug-scene[hidden]{display:none}
+.tug-scene{position:absolute;inset:0;overflow:hidden}
+.tug-center{position:absolute;left:50%;top:20%;bottom:8%;width:4px;transform:translateX(-50%);background:repeating-linear-gradient(#fff 0 10px,transparent 10px 18px)}
+.tug-win{position:absolute;top:20%;bottom:8%;left:20%;border-left:4px solid #2466aa}.tug-win.w1{left:80%;border-color:#c8473f}
+.tug-win:after{content:"청팀 승리선";position:absolute;top:0;left:0;transform:translate(-50%,-110%);font:800 12px/1 system-ui,sans-serif;color:#fff;white-space:nowrap;background:#2466aa;border-radius:10px;padding:4px 8px}.tug-win.w1:after{content:"홍팀 승리선";background:#c8473f}
+.tug-rope{position:absolute;left:0;right:0;bottom:9%;height:58%;display:flex;align-items:flex-end;justify-content:center;transition:transform .9s cubic-bezier(.3,1.4,.5,1)}
+.tug-rope:before{content:"";position:absolute;left:-40%;right:-40%;bottom:36%;height:9px;border-radius:5px;background:repeating-linear-gradient(115deg,#b98a4e 0 7px,#8f6634 7px 12px);box-shadow:0 2px 2px #3a2a1766}
+.tug-knot{position:absolute;z-index:2;left:50%;bottom:36%;width:16px;height:40px;border-radius:5px;background:#ffd447;border:2px solid #7a5a12;transform:translate(-50%,40%)}
+.tug-team{position:relative;z-index:1;flex:1;height:100%;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 5% 0 3%}
+.tug-team.side-1{justify-content:flex-start;padding:0 3% 0 5%}.tug-team .athlete{max-width:30%;height:90%}.tug-team.side-0 .athlete{transform:scaleX(-1)}
+.tug-team>b{font-size:12px;line-height:1.2;color:white;background:#365c4d;border-radius:12px;padding:3px;align-self:center}
+@media(prefers-reduced-motion:reduce){.tug-rope{transition:none}}

@@ -3,7 +3,7 @@ const teams=['청팀','홍팀'];
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const seen=new Set();
 export function fieldResult(f){
- const [blue,red]=f.teams.map(t=>t.hits);
+ const [blue,red]=f.kind==='tug'?[f.rope,-f.rope]:f.teams.map(t=>t.hits);
  return blue===red?'두 팀 무승부':teams[blue>red?0:1]+' 승리!';
 }
 function gameLane(s,f,t,i,animate){
@@ -37,12 +37,12 @@ export function fieldCard(s){
 }
 function pastGames(f){
  return (f.past||[]).map((g,k)=>{const v2=g.version===2,unit=v2?'점':'회';
-  return '<details><summary>지난 팀 경기 '+(k+1)+'회차 · 청팀 '+g.hits[0]+unit+' · 홍팀 '+g.hits[1]+unit+'</summary><div class="tablewrap"><table><thead><tr><th>이름</th><th>팀</th>'+(v2?'<th>정답/제출</th><th>정중앙</th><th>기여 점수</th>':'<th>명중</th><th>제출</th>')+'</tr></thead><tbody>'+(g.records||[]).map(r=>'<tr><td>'+escapeText(r.name)+'</td><td>'+teams[r.team]+'</td>'+(v2?'<td>'+r.correct+' / '+r.total+'</td><td>'+r.perfect+'</td><td>'+r.hits+'</td>':'<td>'+r.hits+'</td><td>'+r.total+'</td>')+'</tr>').join('')+'</tbody></table></div></details>';
+  return '<details><summary>지난 '+(g.kind==='tug'?'줄다리기':'팀 경기')+' '+(k+1)+'회차 · 청팀 '+g.hits[0]+unit+' · 홍팀 '+g.hits[1]+unit+'</summary><div class="tablewrap"><table><thead><tr><th>이름</th><th>팀</th>'+(v2?'<th>정답/제출</th><th>정중앙</th><th>기여 점수</th>':'<th>명중</th><th>제출</th>')+'</tr></thead><tbody>'+(g.records||[]).map(r=>'<tr><td>'+escapeText(r.name)+'</td><td>'+teams[r.team]+'</td>'+(v2?'<td>'+r.correct+' / '+r.total+'</td><td>'+r.perfect+'</td><td>'+r.hits+'</td>':'<td>'+r.hits+'</td><td>'+r.total+'</td>')+'</tr>').join('')+'</tbody></table></div></details>';
  }).join('');
 }
 export function fieldRecords(f){
  if(f.version===2){
-  const summary='<h2>팀 경기 기록 · '+fieldResult(f)+'</h2><p>청팀 '+f.teams[0].hits+'점 · 홍팀 '+f.teams[1].hits+'점</p>';
+  const summary='<h2>'+(f.kind==='tug'?'줄다리기':'박 터뜨리기')+' 기록 · '+fieldResult(f)+'</h2><p>'+(f.kind==='tug'?'청팀 정답 '+f.teams[0].hits+'개 · 홍팀 정답 '+f.teams[1].hits+'개':'청팀 '+f.teams[0].hits+'점 · 홍팀 '+f.teams[1].hits+'점')+'</p>';
   const rows=(f.records||[]).map(r=>'<tr><td>'+escapeText(r.name)+'</td><td>'+teams[r.team]+'</td><td>'+r.correct+' / '+r.total+'</td><td>'+r.perfect+'</td><td>'+r.hits+'</td></tr>').join('');
   return '<section class="panel results-sheet">'+summary+(rows?'<details><summary>학생별 기여 보기</summary><div class="tablewrap"><table><thead><tr><th>이름</th><th>팀</th><th>정답/제출</th><th>정중앙</th><th>기여 점수</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>':'')+pastGames(f)+'</section>';
  }

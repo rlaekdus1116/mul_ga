@@ -10,9 +10,19 @@ const events=[
  ['운동회 일당','일당이 4% 올랐지만 물가는 7% 올랐어. 하루 일당으로 살 수 있는 양은?',['늘었어','같아','줄었어'],2,'일당이 물가보다 적게 올랐기 때문에 실질 구매력이 낮아졌어.'],
  ['장바구니 비교','지난해 2만 원이던 같은 물건 묶음이 올해 2만 2천 원이 됐어. 구매력을 유지하려면 얼마가 필요할까?',['1만 8천 원','2만 원','2만 2천 원'],2,'같은 물건 묶음을 다시 사려면 오른 가격만큼 돈이 더 필요해.']
 ];
+// 줄다리기 문항 (박 터뜨리기와 겹치지 않게 따로 둔다)
+const tugEvents=[
+ ['물가란?','여러 상품과 서비스의 가격을 종합해 평균한 것을 무엇이라고 할까?',['물가','환율','이자율'],0,'물가는 여러 상품과 서비스의 가격을 종합한 평균적인 가격 수준이야.'],
+ ['계속 오르는 물가','물가가 지속적으로 오르는 현상을 무엇이라고 할까?',['디플레이션','인플레이션','구매력'],1,'물가가 지속적으로 오르는 현상이 인플레이션이야.'],
+ ['돈의 가치','물가가 오르면 화폐의 가치는?',['올라간다','떨어진다','변함없다'],1,'같은 돈으로 살 수 있는 양이 줄어드니 화폐의 가치는 떨어져.'],
+ ['연금 받는 할머니','매달 정해진 금액의 연금을 받는 할머니. 물가가 계속 오르면?',['유리해','불리해'],1,'받는 금액은 그대로인데 물가가 올라서 살 수 있는 양이 줄어.'],
+ ['수출과 수입','우리나라 물가가 다른 나라보다 많이 오르면 우리 상품의 수출은?',['늘어난다','줄어든다'],1,'우리 상품이 상대적으로 비싸져서 수출은 줄고 수입은 늘어.'],
+ ['저축할까, 살까','물가가 빠르게 오를 것 같으면 사람들은 대체로?',['저축을 늘린다','저축을 줄이고 물건을 미리 산다'],1,'화폐 가치가 떨어질 것으로 보이면 저축보다 물건이나 실물 자산을 사려는 경향이 커져.']
+];
+const eventsOf=f=>f?.kind==='tug'?tugEvents:events;
 export function teamOf(p){return p.team===0||p.team===1?p.team:(p.seat??0)%2}
 export function festivalChange(room,action,b,token){
- const f=room.festival,owner=room.owner===token;
+ const f=room.festival,owner=room.owner===token,events=eventsOf(f);
  if(action==='fieldAnswer'){
   const p=room.players[token];
   if(!p||!f||!f.active||f.index!==b.round)throw new GameError('지금 진행 중인 문항을 확인해 줘.');
@@ -23,7 +33,7 @@ export function festivalChange(room,action,b,token){
  }
  if(action==='fieldThrow'){
   const p=room.players[token];
-  if(!p||f?.version!==2||!f.active||b.round!==f.index)throw new GameError('현재 라운드를 다시 확인해 줘.');
+  if(!p||f?.version!==2||f.kind==='tug'||!f.active||b.round!==f.index)throw new GameError('현재 라운드를 다시 확인해 줘.');
   if(p.fieldShots?.[f.index])return;
   if(f.phase!=='reveal'||p.fieldAnswers?.[f.index]!==events[f.index][3])throw new GameError('정답 공개 후 받은 콩주머니로 던질 수 있어.');
   const {x,y,power}=b;
@@ -37,10 +47,10 @@ export function festivalChange(room,action,b,token){
   if(room.phase==='open')throw new GameError('현재 깃발 문제를 마감하고 시작해 줘.');
   if(f){
    const last=festivalView(room,null,true);
-   (room.fieldPast||=[]).push({version:f.version||1,hits:last.teams.map(t=>t.hits),records:last.records||[]});if(room.fieldPast.length>5)room.fieldPast.shift();
+   (room.fieldPast||=[]).push({version:f.version||1,...(f.kind?{kind:f.kind}:{}),hits:last.teams.map(t=>t.hits),records:last.records||[]});if(room.fieldPast.length>5)room.fieldPast.shift();
    for(const p of Object.values(room.players)){delete p.fieldAnswers;delete p.fieldShots;}
   }
-  room.festival={version:2,active:true,index:0,phase:'open',goal:0};return;
+  room.festival={version:2,...(b.kind==='tug'?{kind:'tug'}:{}),active:true,index:0,phase:'open',goal:0};return;
  }
  if(!f||!f.active||b.round!==f.index||b.fieldPhase!==f.phase)return;
  if(action==='fieldReturn'&&f.phase==='end'){f.active=false;return;}
@@ -73,10 +83,10 @@ export function festivalView(room,player,teacher){
 }
 
 function rallyView(room, player, teacher) {
- const f=room.festival, [title,text,options,correct,why]=events[f.index];
+ const f=room.festival, tug=f.kind==='tug', events=eventsOf(f), [title,text,options,correct,why]=events[f.index];
  const open=f.phase==='open', end=f.phase==='end', players=Object.values(room.players||{});
  const teams=[0,1].map(()=>({members:0,hits:0,roundHits:0}));
- const volleys=[], records=[];
+ const volleys=[], records=[], pulls=events.map(()=>[0,0]);
  let submitted=0, ready=0;
  for(const p of players){
   const side=teamOf(p),team=teams[side],answers=p.fieldAnswers||{},shots=p.fieldShots||{};
@@ -91,7 +101,8 @@ function rallyView(room, player, teacher) {
    record.correct++;
    const shot=shots[n],current=round===f.index;
    if(current)ready++;
-   const points=shot?.points??(current&&!end?0:1);
+   pulls[round][side]++;
+   const points=tug?1:shot?.points??(current&&!end?0:1);
    record.hits+=points;team.hits+=points;
    if(points===2)record.perfect++;
    if(current){
@@ -101,7 +112,9 @@ function rallyView(room, player, teacher) {
   }
   records.push(record);
  }
- return {version:2,active:f.active,phase:f.phase,index:f.index,length:events.length,goal:f.goal||Math.max(2,Math.ceil(players.length/2)),
+ const step=([a,b])=>(a/Math.max(1,teams[0].members)-b/Math.max(1,teams[1].members))*34;
+ const rope=Math.max(-100,Math.min(100,Math.round(pulls.reduce((sum,x)=>sum+step(x),0))));
+ return {version:2,...(tug?{kind:'tug',rope,pull:open?0:Math.round(step(pulls[f.index]))}:{}),active:f.active,phase:f.phase,index:f.index,length:events.length,goal:f.goal||Math.max(2,Math.ceil(players.length/2)),
   teams,submitted,title,text,options,volleys,ready,...(!open?{correct,why}:{}),
   ...(player?{team:teamOf(player),choice:player.fieldAnswers?.[f.index]??null,shot:player.fieldShots?.[f.index]??null,
   ...(end?{personal:records.find(r=>r.name===player.name)}:{})}:{}),

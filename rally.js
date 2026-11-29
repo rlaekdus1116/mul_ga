@@ -13,20 +13,20 @@ function laneMarkup(i){
  return '<div class="stadium-lane side-'+i+'"><div class="clay-hanger"><div class="hanger-string"></div><button type="button" class="aim-target" data-lane="'+i+'" aria-label="'+names[i]+' 박 조준" disabled><img class="paper-gourd" alt="" draggable="false"><span class="crosshair" aria-hidden="true"></span></button></div><div class="throwers" aria-hidden="true"></div><div class="lane-toast" role="status"></div></div>';
 }
 function controls(s){
- const f=s.festival,warm=f.phase==='warmup',open=f.phase==='open',right=f.choice!=null&&f.choice===f.correct,available=warm||right;
+ const f=s.festival,tug=f.kind==='tug',warm=f.phase==='warmup',open=f.phase==='open',right=f.choice!=null&&f.choice===f.correct,available=!tug&&(warm||right);
  const lesson=!warm?'<div class="question-kicker">'+esc(f.title)+'</div><h2>'+esc(f.text)+'</h2>':'<div class="question-kicker">연습 투구</div><h2>첫 콩주머니를 던져 봐!</h2>';
  if(s.teacher){
-  const counts='<span class="response-tally">'+(open?'제출 '+f.submitted+' / '+s.count+'명':'투구 '+f.volleys.length+' / 정답 '+f.ready+'명')+'</span>';
+  const counts='<span class="response-tally">'+(open?'제출 '+f.submitted+' / '+s.count+'명':tug?'정답 '+f.ready+'명':'투구 '+f.volleys.length+' / 정답 '+f.ready+'명')+'</span>';
   return lesson+(open?'<ol class="teacher-options">'+f.options.map(o=>'<li>'+esc(o)+'</li>').join('')+'</ol>':answerNote(f))+
-   '<div class="pitch-actions">'+action(open?'fieldReveal':'fieldNext',open?'마감하고 투구 열기':f.index+1===f.length?'팀 결과 보기':'다음 문제')+counts+'</div>'+
+   '<div class="pitch-actions">'+action(open?'fieldReveal':'fieldNext',open?(tug?'마감하고 줄 당기기':'마감하고 투구 열기'):f.index+1===f.length?'팀 결과 보기':'다음 문제')+counts+'</div>'+
    '<div class="director-links">'+action('toggleRank','개인 순위 '+(s.show?'끄기':'켜기'),'rally-link')+action('manage','학생 관리','rally-link')+action('fieldEnd','경기 마치기','rally-link')+'</div>'+
-   (!open?'<p class="rally-hint">다음으로 넘어가면 남은 정답 콩주머니도 1점씩 기록돼.</p>':'');
+   (!open?'<p class="rally-hint">'+(tug?'맞힌 비율이 높은 팀 쪽으로 줄이 움직여.':'다음으로 넘어가면 남은 정답 콩주머니도 1점씩 기록돼.')+'</p>':'');
  }
  if(open){
   return lesson+(f.choice==null?'<div class="answer-list">'+f.options.map((o,i)=>'<button type="button" data-choice="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span>'+esc(o)+'</button>').join('')+'</div>':
-   '<p class="answer-slip"><b>'+(f.pending?'재연결 후 제출':'제출 완료')+'</b> '+esc(f.options[f.choice])+'</p><p class="rally-hint">선생님이 마감하면 투구가 열려.</p>');
+   '<p class="answer-slip"><b>'+(f.pending?'재연결 후 제출':'제출 완료')+'</b> '+esc(f.options[f.choice])+'</p><p class="rally-hint">'+(tug?'선생님이 마감하면 줄이 움직여.':'선생님이 마감하면 투구가 열려.')+'</p>');
  }
- const status=warm?'':right?'정답이야. 콩주머니 하나 획득!':f.choice==null?'이번 문제는 미제출이야.':'이번 정답을 확인해 봐.';
+ const status=warm?'':right?(tug?'정답! 우리 팀이 줄을 당겼어.':'정답이야. 콩주머니 하나 획득!'):f.choice==null?'이번 문제는 미제출이야.':'이번 정답을 확인해 봐.';
  let body=warm?lesson:'<div class="question-kicker">'+esc(f.title)+'</div><h2>'+status+'</h2>'+answerNote(f);
  if(available&&!f.shot&&!f.throwPending){
   body+='<p class="aim-guide">박의 가운데를 꾹 누르고, 힘 표시가 <b>노란 구간</b>에 오면 손을 떼.</p><div class="charge-wrap"><div class="charge-track"><span class="sweet-zone"></span><i></i></div><span>던지는 힘</span></div>'+
@@ -35,21 +35,21 @@ function controls(s){
   body+='<p class="answer-slip"><b>'+(f.throwPending?'투구 저장 중':f.shot?.points===2?'정중앙! +2점':warm?'연습 명중!':'명중! +1점')+'</b>'+(warm?'　실전 점수는 첫 문제부터 쌓여.':'')+'</p>';
  }
  if(s.solo&&(warm?!!f.shot:!right||f.shot))body+='<div class="pitch-actions">'+action('next',warm?'첫 문제 시작':f.index+1===f.length?'내 기록 보기':'다음 문제')+'</div>';
- if(!s.solo&&!available)body+='<p class="rally-hint">팀 친구들의 투구를 응원해 줘.</p>';
+ if(!s.solo&&!available)body+='<p class="rally-hint">'+(tug?(f.pull?'이번 판은 '+names[f.pull>0?0:1]+' 쪽으로 줄이 움직였어.':'이번 판은 줄이 움직이지 않았어.'):'팀 친구들의 투구를 응원해 줘.')+'</p>';
  return body;
 }
 function answerNote(f){return '<div class="solution"><b>정답 · '+esc(f.options[f.correct])+'</b><p>'+esc(f.why)+'</p></div>'}
 function podium(s){
  const f=s.festival,r=f.personal,solo=s.solo;
  const title=solo?(r.hits===6?'퍼펙트 피처!':r.hits>=3?'운동장의 에이스!':'도전 완주!'):fieldResult(f);
- const metrics=solo?[['정답',r.correct+' / '+f.length],['투구 점수',r.hits+' / 6'],['최고 기록',f.best+'점']]:[['청팀',f.teams[0].hits+'점'],['홍팀',f.teams[1].hits+'점'],...(r?[['내 기여',r.hits+'점']]:[])];
+ const metrics=solo?[['정답',r.correct+' / '+f.length],['투구 점수',r.hits+' / 6'],['최고 기록',f.best+'점']]:f.kind==='tug'?[['청팀 정답',f.teams[0].hits+'개'],['홍팀 정답',f.teams[1].hits+'개'],...(r?[['내 정답',r.correct+' / '+f.length]]:[])]:[['청팀',f.teams[0].hits+'점'],['홍팀',f.teams[1].hits+'점'],...(r?[['내 기여',r.hits+'점']]:[])];
  return '<div class="podium-scene"><div class="podium-caption"><span>경기 결과</span><h1>'+esc(title)+'</h1><p>'+(solo?'물가마을 박 터뜨리기':'우리 반 대항전')+'</p></div></div><div class="podium-details"><div class="podium-stats">'+metrics.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div><div class="pitch-actions">'+
  (solo?action('again','다시 도전')+action('exit','선수 등록으로','rally-secondary'):s.teacher?action('fieldReturn','수업으로 돌아가기')+action('manage','학생 관리','rally-secondary'): '<p class="rally-hint">선생님이 수업으로 돌아가면 화면이 바뀌어.</p>')+'</div></div>'+
  (s.teacher?fieldRecords(f):'');
 }
 
 export function createRally(host,respond){
- host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="match-scores"></div></header><div class="round-meter" aria-hidden="true"></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="scene-caption"></div><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
+ host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="match-scores"></div></header><div class="round-meter" aria-hidden="true"></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
  const root=host.firstElementChild,panel=root.querySelector('.match-panel'),stage=root.querySelector('.stadium-scene'),fx=stage.querySelector('.fx-layer'),pod=root.nextElementSibling;
  const lanes=[...stage.querySelectorAll('.stadium-lane')],targets=lanes.map(l=>l.querySelector('.aim-target'));
  const seen=new Set(),bursts=[null,null],burstTimers=[0,0];
@@ -60,7 +60,7 @@ export function createRally(host,respond){
   if(compactMotion()||!el.animate){if(remove)el.remove();return}
   const anim=el.animate(frames,options);animations.add(anim);anim.onfinish=()=>{animations.delete(anim);if(remove)el.remove()};anim.oncancel=()=>animations.delete(anim);
  }
- function canAim(){const f=state?.festival;return !!f&&!state.teacher&&!locked&&!f.throwPending&&!f.shot&&(f.phase==='warmup'||(f.phase==='reveal'&&f.choice!=null&&f.choice===f.correct))}
+ function canAim(){const f=state?.festival;return !!f&&f.kind!=='tug'&&!state.teacher&&!locked&&!f.throwPending&&!f.shot&&(f.phase==='warmup'||(f.phase==='reveal'&&f.choice!=null&&f.choice===f.correct))}
  function resetAim(){
   if(holding?.pointer!=null){const t=targets[holding.team];if(t.hasPointerCapture?.(holding.pointer))t.releasePointerCapture(holding.pointer)}
   holding=null;cancelAnimationFrame(frame);root.classList.remove('charging');
@@ -127,7 +127,15 @@ export function createRally(host,respond){
   if(f.shot||f.throwPending)locked=true;
   const end=f.phase==='end';root.hidden=end;pod.hidden=!end;
   if(end){if(changed)cue('burst');fill(pod,podium(s));return}
-  root.classList.toggle('solo-match',!!s.solo);root.classList.toggle('teacher-match',s.teacher);
+  const tug=f.kind==='tug';
+  root.classList.toggle('solo-match',!!s.solo);root.classList.toggle('teacher-match',s.teacher);root.classList.toggle('tug-match',tug);
+  line(root.querySelector('.match-bar h1'),tug?'줄다리기':'박 터뜨리기');
+  stage.querySelector('.lanes').hidden=tug;stage.querySelector('.tug-scene').hidden=!tug;
+  if(tug){
+   for(let i=0;i<2;i++)fill(stage.querySelector('.tug-team.side-'+i),roster(s,i));
+   stage.querySelector('.tug-rope').style.transform='translateX('+(-f.rope*.3)+'%)';
+   if(changed&&!first&&f.phase==='reveal')cue(f.pull?'hit':'whistle');
+  }
   line(root.querySelector('.round-cap'),(s.solo?'혼자 한 판':s.teacher?s.label+' · '+s.code:'우리 반 대항전 · '+names[f.team])+'　/　'+(f.phase==='warmup'?'준비 운동':(f.index+1)+'라운드'));
   const board=s.solo?'<div class="live-score"><small>내 점수</small><strong>'+f.teams[0].hits+'</strong></div><div class="best-chip">최고 '+f.best+'점</div>':
    f.teams.map((t,i)=>'<div class="live-score side-'+i+'"><small>'+names[i]+'</small><strong>'+t.hits+'</strong></div>').join('');
@@ -135,12 +143,13 @@ export function createRally(host,respond){
   fill(root.querySelector('.round-meter'),Array.from({length:f.length},(_,i)=>'<i class="'+(f.phase==='warmup'?'':i<f.index?'past':i===f.index?'current':'')+'"></i>').join(''));
   for(let i=0;i<2;i++){
    const lane=lanes[i];lane.hidden=!!s.solo&&i===1;
-   fill(lane.querySelector('.throwers'),roster(s,i));
+   if(!tug)fill(lane.querySelector('.throwers'),roster(s,i));
+   if(tug)continue;
    targetState(i);const enabled=canAim()&&i===f.team;
    targets[i].disabled=!enabled;targets[i].classList.toggle('aimable',enabled);
   }
   fill(panel,controls(s));
-  const caption=s.solo?(f.phase==='warmup'?'가운데 조준 × 노란 힘 구간':Math.floor(f.teams[0].hits/f.goal)+'개 터뜨림 · '+f.goal+'점마다 박 터짐'):
+  const caption=tug?(f.rope?names[f.rope>0?0:1]+' 쪽으로 '+Math.abs(f.rope)+'% · 승리선까지 100%':'팽팽해! 맞힌 비율이 높은 팀이 줄을 당겨.'):s.solo?(f.phase==='warmup'?'가운데 조준 × 노란 힘 구간':Math.floor(f.teams[0].hits/f.goal)+'개 터뜨림 · '+f.goal+'점마다 박 터짐'):
    '청팀 '+Math.floor(f.teams[0].hits/f.goal)+'개　·　홍팀 '+Math.floor(f.teams[1].hits/f.goal)+'개　/　박 하나당 '+f.goal+'점';
   line(stage.querySelector('.scene-caption'),caption);
   const standings=root.querySelector('.match-standings');
