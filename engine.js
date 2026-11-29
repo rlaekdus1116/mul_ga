@@ -1,0 +1,103 @@
+import {festivalChange,festivalView,teamOf} from './festival.js';
+import {animals,animalId} from './animals.js';
+import {questions,publicQuestion} from './questions.js';
+export class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
+const deny=()=>{throw new GameError("입장 정보를 확인해 줘.",403)};
+function cleanName(room,raw,self){
+ const name=String(raw||'').trim().slice(0,18);if(!name)throw new GameError("이름을 입력해 줘.");
+ if(Object.values(room.players).some(p=>p!==self&&p.name===name))throw new GameError("같은 이름이 있어. 다른 이름을 써 줘.");
+ return name;
+}
+function findByName(room,name){
+ const hit=Object.entries(room.players).find(([,p])=>p.name===name);
+ if(!hit)throw new GameError("그 학생을 찾을 수 없어. 화면을 새로 고쳐 줘.",404);
+ return hit;
+}
+const teacherTools=['rename','kick','allow','team','balance'];
+export function stats(player,before=Infinity){
+ const answers=Object.values(player.answers||{}).filter(a=>a && a.index<before), correct=answers.filter(a=>a.correct);
+ const accuracy=answers.length?Math.round(correct.length*100/answers.length):0;
+ const speed=correct.reduce((s,a)=>s+Math.max(0,20-Math.floor(a.ms/1000)),0);
+ const marks=questions.map((_,k)=>{const a=(player.answers||{})[k];return !a||a.index>=before?'':a.correct?'O':'X'});
+ return {marks,name:player.name,correct:correct.length,total:answers.length,accuracy,ms:correct.length?Math.round(correct.reduce((s,a)=>s+a.ms,0)/correct.length):null,score:1000*correct.length+speed+Math.round(accuracy/2),quizCorrect:correct.filter(a=>a.index>=8).length,quizTotal:answers.filter(a=>a.index>=8).length};
+}
+export function ranked(room,before=Infinity){
+ const rows=Object.values(room.players||{}).map(p=>stats(p,before));
+ rows.sort((a,b)=>b.score-a.score||b.correct-a.correct||b.accuracy-a.accuracy||(a.ms??Infinity)-(b.ms??Infinity)||a.name.localeCompare(b.name,'ko'));
+ let last='',rank=0;return rows.map((p,i)=>{let k=[p.score,p.correct,p.accuracy,p.ms].join('/');if(k!==last)rank=i+1;last=k;return {...p,rank}});
+}
+export function mutate(room,action,body,token,now){
+ room.players||={};
+ const i=room.index;
+ if(action.startsWith('field'))return festivalChange(room,action,body,token);
+ if(room.festival?.active&&!['rank','join',...teacherTools].includes(action))throw new GameError('팀 박 터뜨리기가 진행 중이야.');
+ if(action==='join'){
+   if(room.players[token])return;
+   const ended=room.phase==='end'&&!(room.festival?.active&&room.festival.phase!=='end');
+   let name=String(body.name||'').trim().slice(0,18);if(!name)throw new GameError("이름을 입력해 줘.");
+   const same=Object.entries(room.players).find(([,p])=>p.name===name);
+   if(same){
+     const [oldToken,p]=same;
+     if(!(p.rejoinUntil>now))throw new GameError("같은 이름이 있어. 처음 입장이면 이름 뒤에 학번 끝 두 자리를 붙여 줘. 기기를 바꿨다면 선생님께 '재입장 허용'을 부탁해 줘.");
+     delete p.rejoinUntil;delete room.players[oldToken];room.players[token]=p;return;
+   }
+   if(ended)throw new GameError("이미 끝난 수업이야. 반 코드를 확인해 줘.");
+   const list=Object.values(room.players);
+   if(list.length>=120)throw new GameError("이 수업방의 정원이 찼어.");
+   const size=[0,0];for(const p of list)size[teamOf(p)]++;
+   room.players[token]={name,animal:animalId(body.animal),seat:list.reduce((m,p)=>Math.max(m,(p.seat??0)+1),0),team:size[1]<size[0]?1:0,answers:{}};return;
+ }
+ if(action==='animal'){
+   const student=room.players[token];if(!student)deny();
+   if(room.phase!=='lobby')throw new GameError('동물은 대기실에서 바꿀 수 있어.');
+   if(typeof body.animal!=='string'||!Object.hasOwn(animals,body.animal))throw new GameError('동물을 골라 줘.');
+   student.animal=body.animal;return;
+ }
+ if(action==='answer'){
+   const p=room.players[token];if(!p)deny();p.answers||={};
+   if(p.answers[body.index])return;
+   if(room.phase!=='open'||i!==body.index)throw new GameError("이 문제의 제출이 마감됐어.");
+   if(!Number.isInteger(body.choice)||body.choice<0||body.choice>=publicQuestion(i).options.length)throw new GameError("보기를 골라 줘.");
+   p.answers[i]={index:i,choice:body.choice,correct:body.choice===questions[i].answer,ms:Math.max(0,now-room.start)};
+   return;
+ }
+ if(action==='rename'&&token!==room.owner){
+   const p=room.players[token];if(!p)deny();
+   if(room.phase!=='lobby')throw new GameError('이름은 대기실에서 바꿀 수 있어. 지금은 선생님께 부탁해 줘.');
+   p.name=cleanName(room,body.to,p);return;
+ }
+ if(token!==room.owner)deny();
+ if(action==='balance'){
+   Object.values(room.players).sort((a,b)=>(a.seat??0)-(b.seat??0)).forEach((p,k)=>{p.team=k%2});return;
+ }
+ if(teacherTools.includes(action)){
+   const [key,p]=findByName(room,body.name);
+   if(action==='rename')p.name=cleanName(room,body.to,p);
+   if(action==='kick')delete room.players[key];
+   if(action==='allow'){if(body.on===false)delete p.rejoinUntil;else p.rejoinUntil=now+5*60*1000;}
+   if(action==='team'){if(body.team!==0&&body.team!==1)throw new GameError('팀을 골라 줘.');p.team=body.team;}
+   return;
+ }
+ if(action==='rank'){room.show=body.show===true;return}
+ if(body.phase!==room.phase||body.index!==i) return;
+ if(action==='end'){room.phase='end';return}
+ if(action==='reveal'&&room.phase==='open'){room.phase='reveal';return}
+ if(action==='next'&&['lobby','reveal'].includes(room.phase)){
+   if(i+1>=questions.length){room.phase='end';return}
+   room.index++;room.phase='open';room.start=now;return;
+ }
+ throw new GameError("현재 단계에서 사용할 수 없는 진행 방식이야.");
+}
+export function view(room,token){
+ const teacher=room.owner===token,p=(room.players||{})[token];if(!teacher&&!p)deny();
+ const q=questions[room.index],revealed=room.phase==='reveal'||room.phase==='end';
+ const players=Object.values(room.players||{}),cur=p?.answers?.[room.index];
+ const out={teacher,code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index),length:questions.length};
+ if(room.festival)out.festival=festivalView(room,p,teacher);
+ if(q&&revealed)Object.assign(out,{correct:q.answer,why:q.why});
+ if(p){out.mine={name:p.name,animal:animalId(p.animal),choice:cur?.choice};if(revealed)out.mine.stats=stats(p);if(room.phase==='end')out.review=Object.entries(p.answers||{}).filter(([,a])=>a).map(([k,a])=>({q:questions[k].who,choice:publicQuestion(k).options[a.choice],correct:a.correct,why:questions[k].why}));}
+ out.people=players.map((student,i)=>{const a=student.answers?.[room.index];return {name:student.name,animal:animalId(student.animal),seat:student.seat??i,team:teamOf(student),...(teacher&&student.rejoinUntil>Date.now()?{rejoin:true}:{}),submitted:!!a,...(a&&(teacher||revealed)?{choice:a.choice}:{})}}).sort((a,b)=>a.seat-b.seat);
+ if(teacher)out.results=ranked(room);
+ if(room.show&&!teacher){out.results=ranked(room,room.phase==="open"?room.index:Infinity).map(({marks,...r})=>r);}
+ return out;
+}

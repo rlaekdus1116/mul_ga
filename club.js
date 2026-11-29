@@ -1,0 +1,77 @@
+import {animals,animalId,animalSprite} from './animals.js';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const poses=['blue','white'], names=['청기','백기'];
+let key='',draft=null,focused=false,masked=true,watch;
+function exitFocus(){focused=false;document.body.classList.remove('club-focus');const b=document.querySelector('[data-expand]');if(b)b.textContent='광장 전체화면'}
+export function leaveClub(){watch?.disconnect();if(focused&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});exitFocus()}
+document.addEventListener('fullscreenchange',()=>{if(focused&&!document.fullscreenElement)exitFocus()});
+document.addEventListener('keydown',e=>{if(focused&&e.key==='Escape')exitFocus()});
+function visible(s){return s.phase==='reveal'||(s.teacher&&!masked)}
+function choice(s,p,pending){
+ if(s.phase==='open'&&s.mine?.name===p.name)return s.mine.choice??pending?.choice??draft;
+ return visible(s)?p.choice:null;
+}
+function people(s,pending){
+ if(!s.people.length)return '<div class="emptyclub"><b>친구들을 기다리는 중</b><br>반 코드 '+esc(s.code)+'</div>';
+ return s.people.map(p=>{
+   const pick=choice(s,p,pending),own=p.name===s.mine?.name,answered=Number.isInteger(pick),quiz=s.question?.quiz;
+   const pose=answered&&!quiz?poses[pick]:'neutral',badge=answered?(quiz?(pick+1)+'번':names[pick]):p.submitted?'제출':'';
+   const interactive=own&&!quiz&&s.phase==='open'&&s.mine.choice==null&&!pending;
+   return '<div class="clubmate '+(own?'myself':'')+'"><div class="figurine"><img src="'+animalSprite(p.animal,pose)+'" draggable="false" alt="'+animals[animalId(p.animal)]+'">'+(interactive?'<button data-hand="0" aria-label="내 왼손 청기"></button><button data-hand="1" aria-label="내 오른손 백기"></button>':'')+'</div><span class="nametag" title="'+esc(p.name)+'">'+(own?'나 · ':'')+esc(p.name)+(badge?' <b>'+badge+'</b>':'')+'</span></div>';
+ }).join('');
+}
+function footer(s,pending){
+ const open=s.phase==='open',lobby=s.phase==='lobby';
+ if(s.teacher)return '<div class="clubfoot"><b data-tally></b><div class="clubbtns">'+(open?'<button data-mask></button>':'')+'<button class="gold" data-next>'+(lobby?'깃발 게임 시작':open?'마감하고 정답 공개':s.index===7?'확인 퀴즈 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제')+'</button></div></div>';
+ if(lobby)return '<div class="clubfoot">선생님이 시작하면 첫 번째 사연이 열려.</div>';
+ if(!open)return '<div class="clubfoot"><b>내 응답 · '+esc(s.mine.choice==null?'미제출':s.question.options[s.mine.choice])+'</b>'+(s.practice?'<button class="gold" data-next>다음으로</button>':'')+'</div>';
+ if(pending||s.mine.choice!=null)return '<div class="clubfoot">'+(pending?'답을 기기에 보관했어. 다시 연결 중이야.':'제출 완료 · '+esc(s.question.options[s.mine.choice]))+'</div>';
+ if(s.question.quiz)return '<div class="clubfoot quizchoices">'+s.question.options.map((o,i)=>'<button data-option="'+i+'">'+['①','②','③','④'][i]+' '+esc(o)+'</button>').join('')+'</div>';
+ return '<div class="clubfoot handbar"><button data-hand="0" class="bluehand"><b>왼손 청기</b> · 유리해</button><div><small data-picked></small><button class="gold" data-submit>깃발 제출</button></div><button data-hand="1" class="whitehand"><b>오른손 백기</b> · 불리해</button></div>';
+}
+export function clubCard(s,pending){
+ if(key!==s.code+'/'+s.index){draft=null;key=s.code+'/'+s.index}
+ return '<section class="club"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span data-count></span>'+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
+ (s.question?'<div class="clubq"><b>'+esc(s.question.who)+'</b><p>'+esc(s.question.text)+'</p></div>':'')+
+ '<div class="clubstage"><div class="seats"></div></div>'+footer(s,pending)+
+ (s.phase==='reveal'?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>':'')+'</section>';
+}
+function layout(list){
+ const count=list.children.length,w=list.clientWidth,h=list.clientHeight;if(!w||!h||!count)return;
+ let best=0,cols=1;for(let n=1;n<=count;n++){const height=h/Math.ceil(count/n);const side=Math.min(w/n,height-18);if(side>best){best=side;cols=n}}
+ list.style.setProperty('--cols',cols);list.style.setProperty('--rows',Math.ceil(count/cols));list.style.setProperty('--charsize',Math.max(15,Math.min(320,best))+'px');list.style.setProperty('--label',count>60?'10px':count>32?'12px':'14px');
+}
+export function refreshClub(s,pending=null){
+ const root=document.querySelector('.club');if(!root)return;
+ root.clubState=s;root.clubPending=pending;
+ const list=root.querySelector('.seats'),body=people(s,pending);if(list.lastMarkup!==body){list.innerHTML=body;list.lastMarkup=body}layout(list);
+ root.querySelector('[data-count]').textContent=s.phase==='lobby'?s.count+'명 입장':s.submitted+' / '+s.count+'명 제출';
+ const tally=root.querySelector('[data-tally]');if(tally){tally.textContent=s.phase==='lobby'?'반 코드 '+s.code:visible(s)?s.question.options.map((x,i)=>(s.question.quiz?(i+1)+'번':names[i])+' '+s.people.filter(p=>p.choice===i).length+'명').join('　·　'):'제출 여부만 표시';}
+ const mask=root.querySelector('[data-mask]');if(mask)mask.textContent=masked?'제출 깃발 보기':'투사용 깃발 가리기';
+ const send=root.querySelector('[data-submit]');if(send){send.disabled=draft==null;root.querySelector('[data-picked]').textContent=draft==null?'손을 눌러 깃발 들기':names[draft]+'를 들었어';root.querySelectorAll('.handbar [data-hand]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.hand)===draft)))}
+}
+export function bindClub(s,{pending=null,submit,next}){
+ const root=document.querySelector('.club');if(!root)return;refreshClub(s,pending);const list=root.querySelector('.seats');watch?.disconnect();watch=new ResizeObserver(()=>layout(list));watch.observe(list);
+ root.onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const s=root.clubState,pending=root.clubPending;
+ if(b.hasAttribute('data-expand')){
+  if(focused){exitFocus();if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});return}
+  focused=true;document.body.classList.add('club-focus');b.textContent='전체화면 닫기';if(!document.fullscreenElement)try{await document.documentElement.requestFullscreen()}catch{}return
+ }
+ if(b.hasAttribute('data-mask')){masked=!masked;refreshClub(s,pending);return}
+ if(b.hasAttribute('data-next')){next(b);return}
+ if(s.teacher||s.phase!=='open'||s.mine.choice!=null||pending)return;
+ if(b.dataset.hand!=null){const i=Number(b.dataset.hand);draft=draft===i?null:i;refreshClub(s,pending)}
+ else if(b.hasAttribute('data-submit')&&draft!=null)submit(draft,b);
+ else if(b.dataset.option!=null)submit(Number(b.dataset.option),b);
+ };
+}
+
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+ const root=document.querySelector('.club'),s=root?.clubState;
+ if(!s||s.teacher||s.phase!=='open'||s.mine?.choice!=null||root.clubPending)return;
+ const i=Number(e.key)-1;
+ const b=s.question.quiz?(Number.isInteger(i)&&i>=0?root.querySelector('[data-option="'+i+'"]'):null):
+ e.key==='1'||e.key==='2'?root.querySelector('.handbar [data-hand="'+i+'"]'):e.key==='Enter'&&!e.target.closest?.('button,a')?root.querySelector('[data-submit]'):null;
+ if(b&&!b.disabled){e.preventDefault();b.click()}
+});
