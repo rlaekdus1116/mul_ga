@@ -74,23 +74,29 @@ body>header{position:sticky;top:0;z-index:10;background:#fffcf2;border-bottom:3p
 .qpop-card[hidden]{display:none}.qpop-role{line-height:1.5}.qpop-role strong{display:inline-block;margin:6px 6px 0 0;padding:4px 18px;border-radius:30px;background:#21685d;color:#fffbea}
 
 /* OX 달리기 */
-.seats:has(.oxfield){display:block;inset:6% 2% 3%}
-.oxfield{--ox:112px;display:grid;grid-template-columns:1.25fr .8fr 1.25fr;gap:8px;width:100%;height:100%}
-.oxfield.size-m{--ox:78px}.oxfield.size-s{--ox:54px}
-.oxzone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;border-radius:16px;border:3px dashed #fff9;background:#2466aa55;cursor:pointer;overflow:hidden}
-.oxzone.z2{background:#c8473f55}.oxzone.z1{background:#ffffff26;border-style:dotted;cursor:default}
-.oxmark{position:absolute;top:2%;left:50%;transform:translateX(-50%);font:900 clamp(40px,9vw,110px)/1 system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #0004;opacity:.9;pointer-events:none}
-.oxmid{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:13px;color:#fff;background:#20342dcc;border-radius:20px;padding:2px 9px;white-space:nowrap}
-.oxrow{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-end;gap:2px 0;width:100%;max-height:100%;padding:0 2px 4px}
-.oxfield .clubmate{width:auto;height:auto;flex:0 0 auto}.oxfield .clubmate.myself{animation:ox-arrive .28s ease-out}
-.oxfield .figurine{width:var(--ox);height:var(--ox)}.oxfield .nametag{max-width:var(--ox)}
-@keyframes ox-arrive{from{transform:translateY(10px) scale(.9);opacity:.4}to{transform:none;opacity:1}}
-.oxzone.win{background:#ffe07a99;border:3px solid #ffd447;box-shadow:inset 0 0 0 4px #fff6}.oxzone.lose{filter:saturate(.5) brightness(.85)}
-.oxbar{justify-content:space-between}.oxbar button{flex:1;font-size:17px;padding:12px 10px}.oxbar small{flex:1.4;text-align:center;font-size:14px;line-height:1.4}.oxbar small b{color:#ffe08a}
-@media(max-width:750px){.oxfield{--ox:64px;gap:4px;grid-template-columns:1fr .7fr 1fr}.oxfield.size-m{--ox:48px}.oxfield.size-s{--ox:36px}.oxbar button{font-size:14px;padding:10px 6px}.oxbar small{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.oxfield .clubmate.myself{animation:none}}
-.club:has(.qpop-card[data-step=role]:not([hidden])) .clubq p{visibility:hidden}
-
+.seats:has(.oxrun){display:block;inset:5% 1.5% 2%}
+.oxrun{--ox:112px;position:relative;width:100%;height:100%;touch-action:none}
+.oxrun.size-m{--ox:80px}.oxrun.size-s{--ox:56px}
+.oxside{position:absolute;top:0;bottom:0;left:0;width:46%;border-radius:16px;border:3px dashed #fff9;background:#2466aa55;cursor:pointer}
+.oxside.x{left:auto;right:0;background:#c8473f55}
+.oxside b{position:absolute;top:1%;left:50%;transform:translateX(-50%);font:900 clamp(40px,9vw,110px)/1 system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #0004;opacity:.9;pointer-events:none}
+.oxline{position:absolute;left:50%;top:6%;bottom:4%;width:4px;transform:translateX(-50%);background:repeating-linear-gradient(#fff 0 10px,transparent 10px 18px);opacity:.85}
+.runner{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-78%);transition:left .7s linear;pointer-events:none}
+.runner .figurine{position:relative;width:var(--ox);height:var(--ox)}.runner .figurine img{width:100%;height:100%;object-fit:contain}
+.runner .nametag{max-width:calc(var(--ox) * 1.2)}
+.runner.myself{transition:none}.runner.myself .nametag{background:#ffe08a;color:#20342d}
+.runner.left .figurine{transform:scaleX(-1)}
+.runner.running .figurine img{animation:run-bob .2s ease-in-out infinite alternate}
+.runner.running .figurine:after{content:"";position:absolute;left:-6%;bottom:6%;width:26%;height:14%;border-radius:50%;background:#e9d6b0;opacity:.8;animation:run-dust .4s ease-out infinite}
+@keyframes run-bob{from{transform:translateY(2%) rotate(7deg)}to{transform:translateY(-9%) rotate(11deg)}}
+@keyframes run-dust{from{transform:translateX(0) scale(.6);opacity:.8}to{transform:translateX(-90%) scale(1.5);opacity:0}}
+.runner.miss .figurine img{filter:grayscale(.85) brightness(.9);opacity:.72}
+.runner.hit .figurine img{animation:run-bob .32s ease-in-out 4 alternate}
+.oxrun[data-win="0"] .oxside.o,.oxrun[data-win="1"] .oxside.x{background:#ffe07a99;border:3px solid #ffd447;box-shadow:inset 0 0 0 4px #fff6}
+.oxrun[data-win="0"] .oxside.x,.oxrun[data-win="1"] .oxside.o{filter:saturate(.5) brightness(.85)}
+.oxbar{justify-content:space-between}.oxbar button{flex:1;font-size:17px;padding:14px 10px;touch-action:none;user-select:none;-webkit-user-select:none}.oxbar button:active{transform:scale(.97);filter:brightness(1.1)}.oxbar small{flex:1.3;text-align:center;font-size:14px;line-height:1.4}.oxbar small b{color:#ffe08a}
+@media(max-width:750px){.oxrun{--ox:64px}.oxrun.size-m{--ox:48px}.oxrun.size-s{--ox:36px}.oxbar button{font-size:13px;padding:12px 4px}.oxbar small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.runner.running .figurine img,.runner.running .figurine:after,.runner.hit .figurine img{animation:none}}
 /* 교사 화면 종목 고르기 */
 .eventgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .eventgrid button{display:grid;gap:2px;text-align:left;padding:11px 13px;border-radius:12px;border:1px solid #bfceba;background:#f3f6eb;color:#244d46;font-weight:900;font-size:16px}

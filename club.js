@@ -11,24 +11,55 @@ function choice(s,p,pending){
  if(s.phase==='open'&&s.mine?.name===p.name)return s.question?.ox?draft??s.mine.choice??pending?.choice:s.mine.choice??pending?.choice??draft;
  return visible(s)?p.choice:null;
 }
-// OX 달리기: O 구역 · 가운데 · X 구역에 캐릭터를 세운다.
-function oxField(s,pending){
- const zones=[[],[],[]],win=s.phase==='reveal'?s.correct:null;
- for(const p of s.people){
-  const pick=choice(s,p,pending),own=p.name===s.mine?.name;
-  zones[pick===0?0:pick===1?2:1].push('<div class="clubmate '+(own?'myself':'')+(p.right===false?' miss':'')+'"><div class="figurine">'+(p.streak>1?'<i class="streak">연속 '+p.streak+'</i>':'')+'<img src="'+animalSprite(p.animal,p.right?'cheer':'neutral')+'" draggable="false" alt="'+animals[animalId(p.animal)]+'"></div><span class="nametag" title="'+esc(p.name)+'">'+(own?'나 · ':'')+esc(p.name)+'</span></div>');
+// OX 달리기: 운동장 왼쪽이 O, 오른쪽이 X. 내 캐릭터는 방향키(또는 버튼)를 누르고 있는 동안 달린다.
+const runKeys={ArrowLeft:-1,a:-1,A:-1,ArrowRight:1,d:1,D:1};
+let myX=50,runDir=0,runTo=null,runRaf=0,runLast=0,runKey='';
+const zoneOf=x=>x<46?0:x>54?1:null;
+// 다른 친구들이 설 자리: 구역 안에서 겹치지 않게 흩어 놓는다.
+function slot(i,pick){const r=(i*37%100)/100;return [pick===0?7+r*33:pick===1?60+r*33:44+r*12,56+(i*53%100)/100*38]}
+function oxSync(root,s,pending){
+ const list=root.querySelector('.seats'),sig=s.code+'|'+s.index+'|'+s.people.map(p=>p.name+':'+p.animal).join('|');
+ let field=list.querySelector('.oxrun');
+ if(!field||field.dataset.sig!==sig){
+  const size=s.people.length>24?'s':s.people.length>10?'m':'l';
+  list.innerHTML='<div class="oxrun size-'+size+'"><div class="oxside o" data-zone="0"><b>O</b></div><div class="oxside x" data-zone="1"><b>X</b></div><i class="oxline"></i>'+s.people.map((p,i)=>'<div class="runner'+(p.name===s.mine?.name?' myself':'')+'" data-i="'+i+'"><div class="figurine"><img src="'+animalSprite(p.animal,'neutral')+'" draggable="false" alt="'+animals[animalId(p.animal)]+'"></div><span class="nametag" title="'+esc(p.name)+'">'+(p.name===s.mine?.name?'나 · ':'')+esc(p.name)+'</span></div>').join('')+'</div>';
+  list.lastMarkup=null;field=list.firstChild;field.dataset.sig=sig;
+  if(runKey!==s.code+':'+s.index){runKey=s.code+':'+s.index;const mine=s.mine?.choice;myX=mine===0?24:mine===1?76:50;runDir=0;runTo=null}
  }
- const size=s.people.length>24?'s':s.people.length>10?'m':'l';
- return '<div class="oxfield size-'+size+'">'+[['O',0],['',null],['X',1]].map(([mark,i],k)=>'<div class="oxzone z'+k+(win!=null&&i!=null?(win===i?' win':' lose'):'')+'"'+(i!=null?' data-zone="'+i+'"':'')+'>'+(mark?'<b class="oxmark">'+mark+'</b>':'<b class="oxmid">'+(win==null?'출발선':'미이동')+'</b>')+'<div class="oxrow">'+zones[k].join('')+'</div></div>').join('')+'</div>';
+ const reveal=s.phase==='reveal';
+ field.dataset.win=reveal?s.correct:'';
+ s.people.forEach((p,i)=>{
+  const el=field.children[i+3],own=p.name===s.mine?.name,pick=choice(s,p,pending);let [x,y]=slot(i,pick);
+  if(own)x=myX;
+  else{const before=parseFloat(el.style.left);if(!Number.isNaN(before)&&Math.abs(before-x)>.5){el.classList.toggle('left',x<before);el.classList.add('running');clearTimeout(el.stop);el.stop=setTimeout(()=>el.classList.remove('running'),750)}}
+  el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=Math.round(y);
+  el.classList.toggle('miss',p.right===false);el.classList.toggle('hit',p.right===true);
+  const img=el.querySelector('img'),src=animalSprite(p.animal,p.right?'cheer':'neutral');if(img.getAttribute('src')!==src)img.src=src;
+ });
 }
-function oxRun(i){
- const root=document.querySelector('.club'),s=root?.clubState;
- if(!s||s.teacher||s.phase!=='open'||!s.question?.ox||root.querySelector('[data-qpop]'))return;
- if((draft??s.mine.choice)===i)return;
- draft=i;refreshClub(s,root.clubPending);hooks.submit(i);
+function runLoop(now){
+ const root=document.querySelector('.club'),s=root?.clubState,el=root?.querySelector('.runner.myself');
+ const stop=()=>{runRaf=0;el?.classList.remove('running')};
+ if(!el||s.teacher||s.phase!=='open'||root.querySelector('.qpop')){runDir=0;runTo=null;stop();return}
+ const dt=Math.min(.05,(now-runLast)/1000);runLast=now;
+ let dir=runDir;
+ if(!dir&&runTo!=null){if(Math.abs(runTo-myX)<1.2)runTo=null;else dir=Math.sign(runTo-myX)}
+ if(!dir){stop();return}
+ myX=Math.max(5,Math.min(95,myX+dir*48*dt));
+ el.style.left=myX+'%';el.classList.add('running');el.classList.toggle('left',dir<0);
+ const zone=zoneOf(myX);
+ if(zone!=null&&zone!==(draft??s.mine.choice)){draft=zone;hooks.submit(zone)}
+ runRaf=requestAnimationFrame(runLoop);
 }
+// dir: -1 왼쪽, 1 오른쪽, 0 멈춤. to: 그 지점까지 알아서 달려가기.
+function run(dir,to=null){
+ const s=document.querySelector('.club')?.clubState;
+ if(!s||s.teacher||s.phase!=='open'||!s.question?.ox)return;
+ runDir=dir;runTo=to;
+ if((dir||to!=null)&&!runRaf){runLast=performance.now();runRaf=requestAnimationFrame(runLoop)}
+}
+document.addEventListener('keyup',e=>{if(runKeys[e.key]===runDir)run(0)});window.addEventListener('blur',()=>run(0));
 function people(s,pending){
- if(s.question?.ox&&s.people.length)return oxField(s,pending);
  if(!s.people.length)return '<div class="emptyclub"><b>친구들을 기다리는 중</b><br>반 코드 '+esc(s.code)+'</div>';
  return s.people.map(p=>{
    const pick=choice(s,p,pending),own=p.name===s.mine?.name,answered=Number.isInteger(pick),quiz=s.question?.quiz;
@@ -42,7 +73,7 @@ function footer(s,pending){
  if(s.teacher)return '<div class="clubfoot"><b data-tally></b><div class="clubbtns">'+(open?'<button data-mask></button>':'')+'<button class="gold" data-next>'+(lobby?'청기백기 시작':open?'마감하고 정답 공개':s.index===s.flags-1?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제')+'</button></div></div>';
  if(lobby)return '<div class="clubfoot">선생님이 시작하면 첫 번째 사연이 열려.</div>';
  if(!open)return '<div class="clubfoot"><b>내 응답 · '+esc(s.mine.choice==null?'미제출':s.question.options[s.mine.choice])+'</b>'+(s.practice?'<button class="gold" data-next>다음으로</button>':'')+'</div>';
- if(s.question.ox)return '<div class="clubfoot oxbar"><button data-ox="0" class="bluehand">← O 쪽으로</button><small>키보드 <b>← →</b> 로 달려가!<br>'+(s.deadline?'시간이 끝날 때':'선생님이 마감할 때')+' 서 있는 쪽이 내 답이야.</small><button data-ox="1" class="whitehand">X 쪽으로 →</button></div>';
+ if(s.question.ox)return '<div class="clubfoot oxbar"><button data-ox="-1" class="bluehand">← O 쪽으로</button><small>방향키 <b>← →</b> 나 버튼을 <b>꾹 누르면</b> 달려가!<br>'+(s.deadline?'시간이 끝날 때':'선생님이 마감할 때')+' 서 있는 쪽이 내 답이야.</small><button data-ox="1" class="whitehand">X 쪽으로 →</button></div>';
  if(pending||s.mine.choice!=null)return '<div class="clubfoot">'+(pending?'답을 기기에 보관했어. 다시 연결 중이야.':'제출 완료 · '+esc(s.question.options[s.mine.choice]))+'</div>';
  if(s.question.quiz)return '<div class="clubfoot quizchoices">'+s.question.options.map((o,i)=>'<button data-option="'+i+'">'+['①','②','③','④'][i]+' '+esc(o)+'</button>').join('')+'</div>';
  return '<div class="clubfoot handbar"><button data-hand="0" class="bluehand"><b>왼손 청기</b> · 유리해</button><div><small data-picked></small><button class="gold" data-submit>깃발 제출</button></div><button data-hand="1" class="whitehand"><b>오른손 백기</b> · 불리해</button></div>';
@@ -70,7 +101,9 @@ function layout(list){
 export function refreshClub(s,pending=null){
  const root=document.querySelector('.club');if(!root)return;
  root.clubState=s;root.clubPending=pending;
- const list=root.querySelector('.seats'),body=people(s,pending);if(list.lastMarkup!==body){list.innerHTML=body;list.lastMarkup=body}layout(list);
+ const list=root.querySelector('.seats');
+ if(s.question?.ox&&s.people.length)oxSync(root,s,pending);
+ else{const body=people(s,pending);if(list.lastMarkup!==body){list.innerHTML=body;list.lastMarkup=body}layout(list)}
  root.querySelector('[data-count]').textContent=s.phase==='lobby'?s.count+'명 입장':s.submitted+' / '+s.count+'명 제출';
  const tally=root.querySelector('[data-tally]');if(tally){tally.textContent=s.phase==='lobby'?'반 코드 '+s.code:visible(s)?s.question.options.map((x,i)=>(s.question.ox?x:s.question.quiz?(i+1)+'번':names[i])+' '+s.people.filter(p=>p.choice===i).length+'명').join('　·　'):'제출 여부만 표시';}
  const mask=root.querySelector('[data-mask]');if(mask)mask.textContent=masked?'제출 깃발 보기':'투사용 깃발 가리기';
@@ -96,9 +129,12 @@ export function bindClub(s,{pending=null,submit,next,clock}){
  const root=document.querySelector('.club');if(!root)return;refreshClub(s,pending);const list=root.querySelector('.seats');
  if(s.mine&&!s.teacher)for(const pose of ['neutral',...poses])new Image().src=animalSprite(s.mine.animal,pose);
 watch?.disconnect();watch=new ResizeObserver(()=>layout(list));watch.observe(list);
+ // 달리기 버튼은 누르고 있는 동안 달린다.
+ root.onpointerdown=e=>{const b=e.target.closest('[data-ox]');if(b){e.preventDefault();b.setPointerCapture?.(e.pointerId);run(Number(b.dataset.ox))}};
+ root.onpointerup=root.onpointercancel=e=>{if(e.target.closest('[data-ox]'))run(0)};
  root.onclick=async e=>{const b=e.target.closest('button');
- if(!b){const zone=e.target.closest('[data-zone]');if(zone)oxRun(Number(zone.dataset.zone));return}
- if(b.disabled)return;if(b.dataset.ox!=null){oxRun(Number(b.dataset.ox));return}
+ if(!b){const zone=e.target.closest('[data-zone]');if(zone)run(0,zone.dataset.zone==='0'?24:76);return}
+ if(b.disabled||b.dataset.ox!=null)return;
 const s=root.clubState,pending=root.clubPending;
  if(b.hasAttribute('data-qnext')){const box=b.closest('.qpop');box.querySelector('[data-step=role]').hidden=true;box.querySelector('[data-step=case]').hidden=false;return}
  if(b.hasAttribute('data-qpop')){seen=key;b.closest('.qpop').remove();return}
@@ -120,7 +156,7 @@ document.addEventListener('keydown',e=>{
  const root=document.querySelector('.club'),s=root?.clubState;
  if(!s||s.teacher||s.phase!=='open')return;
  const pop=root.querySelector('.qpop-card:not([hidden]) button');if(pop){if(e.key==='Enter'){e.preventDefault();pop.click()}return}
- if(s.question.ox){const to={ArrowLeft:0,a:0,A:0,ArrowRight:1,d:1,D:1}[e.key];if(to!=null){e.preventDefault();oxRun(to)}return}
+ if(s.question.ox){const dir=runKeys[e.key];if(dir){e.preventDefault();run(dir)}return}
  if(s.mine?.choice!=null||root.clubPending)return;
  const i=Number(e.key)-1;
  const b=s.question.quiz?(Number.isInteger(i)&&i>=0?root.querySelector('[data-option="'+i+'"]'):null):
