@@ -1,7 +1,7 @@
-import {animals,animalId,animalSprite} from './animals.js';
+import {animals,animalId,animalSprite,poseShift} from './animals.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
-let key='',draft=null,focused=false,masked=true,watch;
+let key='',seen='',draft=null,focused=false,masked=true,watch;
 function exitFocus(){focused=false;document.body.classList.remove('club-focus');const b=document.querySelector('[data-expand]');if(b)b.textContent='광장 전체화면'}
 export function leaveClub(){watch?.disconnect();if(focused&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});exitFocus()}
 document.addEventListener('fullscreenchange',()=>{if(focused&&!document.fullscreenElement)exitFocus()});
@@ -17,7 +17,7 @@ function people(s,pending){
    const pick=choice(s,p,pending),own=p.name===s.mine?.name,answered=Number.isInteger(pick),quiz=s.question?.quiz;
    const pose=answered&&!quiz?poses[pick]:'neutral',badge=answered?(quiz?(pick+1)+'번':names[pick]):p.submitted?'제출':'';
    const interactive=own&&!quiz&&s.phase==='open'&&s.mine.choice==null&&!pending;
-   return '<div class="clubmate '+(own?'myself':'')+'"><div class="figurine"><img src="'+animalSprite(p.animal,pose)+'" draggable="false" alt="'+animals[animalId(p.animal)]+'">'+(interactive?'<button data-hand="0" aria-label="내 왼손 청기"></button><button data-hand="1" aria-label="내 오른손 백기"></button>':'')+'</div><span class="nametag" title="'+esc(p.name)+'">'+(own?'나 · ':'')+esc(p.name)+(badge?' <b>'+badge+'</b>':'')+'</span></div>';
+   return '<div class="clubmate '+(own?'myself':'')+'"><div class="figurine"><img src="'+animalSprite(p.animal,pose)+'" style="translate:'+poseShift(p.animal,pose)+'% 0" draggable="false" alt="'+animals[animalId(p.animal)]+'">'+(interactive?'<button data-hand="0" aria-label="내 왼손 청기"></button><button data-hand="1" aria-label="내 오른손 백기"></button>':'')+'</div><span class="nametag" title="'+esc(p.name)+'">'+(own?'나 · ':'')+esc(p.name)+(badge?' <b>'+badge+'</b>':'')+'</span></div>';
  }).join('');
 }
 function footer(s,pending){
@@ -33,7 +33,7 @@ export function clubCard(s,pending){
  if(key!==s.code+'/'+s.index){draft=null;key=s.code+'/'+s.index}
  return '<section class="club"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span data-count></span>'+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
  (s.question?'<div class="clubq"><b>'+esc(s.question.who)+'</b><p>'+esc(s.question.text)+'</p></div>':'')+
- '<div class="clubstage"><div class="seats"></div></div>'+footer(s,pending)+
+ '<div class="clubstage"><div class="seats"></div>'+(s.question&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?'<div class="qpop"><div class="qpop-card"><small>'+esc(s.question.who)+'</small><p>'+esc(s.question.text)+'</p><button class="gold" data-qpop>'+(s.question.quiz?'확인했어, 답 고르기':'확인했어, 깃발 들기')+'</button></div></div>':'')+'</div>'+footer(s,pending)+
  (s.phase==='reveal'?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>':'')+'</section>';
 }
 function layout(list){
@@ -48,11 +48,14 @@ export function refreshClub(s,pending=null){
  root.querySelector('[data-count]').textContent=s.phase==='lobby'?s.count+'명 입장':s.submitted+' / '+s.count+'명 제출';
  const tally=root.querySelector('[data-tally]');if(tally){tally.textContent=s.phase==='lobby'?'반 코드 '+s.code:visible(s)?s.question.options.map((x,i)=>(s.question.quiz?(i+1)+'번':names[i])+' '+s.people.filter(p=>p.choice===i).length+'명').join('　·　'):'제출 여부만 표시';}
  const mask=root.querySelector('[data-mask]');if(mask)mask.textContent=masked?'제출 깃발 보기':'투사용 깃발 가리기';
- const send=root.querySelector('[data-submit]');if(send){send.disabled=draft==null;root.querySelector('[data-picked]').textContent=draft==null?'손을 눌러 깃발 들기':names[draft]+'를 들었어';root.querySelectorAll('.handbar [data-hand]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.hand)===draft)))}
+ const send=root.querySelector('[data-submit]');if(send){send.disabled=draft==null;const picked=root.querySelector('[data-picked]');picked.textContent=draft==null?'① 손을 눌러 깃발 들기':names[draft]+' 들었어 · ② 제출을 눌러야 끝나!';picked.classList.toggle('ready',draft!=null);root.querySelectorAll('.handbar [data-hand]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.hand)===draft)))}
 }
 export function bindClub(s,{pending=null,submit,next}){
- const root=document.querySelector('.club');if(!root)return;refreshClub(s,pending);const list=root.querySelector('.seats');watch?.disconnect();watch=new ResizeObserver(()=>layout(list));watch.observe(list);
+ const root=document.querySelector('.club');if(!root)return;refreshClub(s,pending);const list=root.querySelector('.seats');
+ if(s.mine&&!s.teacher)for(const pose of ['neutral',...poses])new Image().src=animalSprite(s.mine.animal,pose);
+watch?.disconnect();watch=new ResizeObserver(()=>layout(list));watch.observe(list);
  root.onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const s=root.clubState,pending=root.clubPending;
+ if(b.hasAttribute('data-qpop')){seen=key;b.closest('.qpop').remove();return}
  if(b.hasAttribute('data-expand')){
   if(focused){exitFocus();if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});return}
   focused=true;document.body.classList.add('club-focus');b.textContent='전체화면 닫기';if(!document.fullscreenElement)try{await document.documentElement.requestFullscreen()}catch{}return
@@ -60,7 +63,7 @@ export function bindClub(s,{pending=null,submit,next}){
  if(b.hasAttribute('data-mask')){masked=!masked;refreshClub(s,pending);return}
  if(b.hasAttribute('data-next')){next(b);return}
  if(s.teacher||s.phase!=='open'||s.mine.choice!=null||pending)return;
- if(b.dataset.hand!=null){const i=Number(b.dataset.hand);draft=draft===i?null:i;refreshClub(s,pending)}
+ if(b.dataset.hand!=null){const i=Number(b.dataset.hand);draft=draft===i?null:i;refreshClub(s,pending);root.querySelector('.myself .figurine img')?.animate?.([{transform:'translateY(3%) scale(.96)'},{transform:'translateY(-2%) scale(1.02)',offset:.6},{transform:'none'}],{duration:240,easing:'ease-out'})}
  else if(b.hasAttribute('data-submit')&&draft!=null)submit(draft,b);
  else if(b.dataset.option!=null)submit(Number(b.dataset.option),b);
  };
@@ -70,6 +73,7 @@ document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
  const root=document.querySelector('.club'),s=root?.clubState;
  if(!s||s.teacher||s.phase!=='open'||s.mine?.choice!=null||root.clubPending)return;
+ const pop=root.querySelector('[data-qpop]');if(pop){if(e.key==='Enter'){e.preventDefault();pop.click()}return}
  const i=Number(e.key)-1;
  const b=s.question.quiz?(Number.isInteger(i)&&i>=0?root.querySelector('[data-option="'+i+'"]'):null):
  e.key==='1'||e.key==='2'?root.querySelector('.handbar [data-hand="'+i+'"]'):e.key==='Enter'&&!e.target.closest?.('button,a')?root.querySelector('[data-submit]'):null;
