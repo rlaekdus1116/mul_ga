@@ -39,7 +39,7 @@ function people(s,pending){
 }
 function footer(s,pending){
  const open=s.phase==='open',lobby=s.phase==='lobby';
- if(s.teacher)return '<div class="clubfoot"><b data-tally></b><div class="clubbtns">'+(open?'<button data-mask></button>':'')+'<button class="gold" data-next>'+(lobby?'깃발 게임 시작':open?'마감하고 정답 공개':s.index===7?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제')+'</button></div></div>';
+ if(s.teacher)return '<div class="clubfoot"><b data-tally></b><div class="clubbtns">'+(open?'<button data-mask></button>':'')+'<button class="gold" data-next>'+(lobby?'깃발 게임 시작':open?'마감하고 정답 공개':s.index===s.flags-1?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제')+'</button></div></div>';
  if(lobby)return '<div class="clubfoot">선생님이 시작하면 첫 번째 사연이 열려.</div>';
  if(!open)return '<div class="clubfoot"><b>내 응답 · '+esc(s.mine.choice==null?'미제출':s.question.options[s.mine.choice])+'</b>'+(s.practice?'<button class="gold" data-next>다음으로</button>':'')+'</div>';
  if(s.question.ox)return '<div class="clubfoot oxbar"><button data-ox="0" class="bluehand">← O 쪽으로</button><small>키보드 <b>← →</b> 로 달려가!<br>'+(s.deadline?'시간이 끝날 때':'선생님이 마감할 때')+' 서 있는 쪽이 내 답이야.</small><button data-ox="1" class="whitehand">X 쪽으로 →</button></div>';
@@ -47,11 +47,19 @@ function footer(s,pending){
  if(s.question.quiz)return '<div class="clubfoot quizchoices">'+s.question.options.map((o,i)=>'<button data-option="'+i+'">'+['①','②','③','④'][i]+' '+esc(o)+'</button>').join('')+'</div>';
  return '<div class="clubfoot handbar"><button data-hand="0" class="bluehand"><b>왼손 청기</b> · 유리해</button><div><small data-picked></small><button class="gold" data-submit>깃발 제출</button></div><button data-hand="1" class="whitehand"><b>오른손 백기</b> · 불리해</button></div>';
 }
+// 새 문제 팝업. 역할이 있는 라운드는 '당신은 ○○입니다.'를 먼저 보여 주고, 다음 화면에서 상황을 보여 준다.
+function popup(s){
+ const q=s.question,[label,who]=q.who.split(' · '),role=who?.replace(/^나는 /,'');
+ const go='<button class="gold" data-qpop>'+(q.ox?'확인했어, 달리기 준비!':q.quiz?'확인했어, 답 고르기':'확인했어, 깃발 들기')+'</button>';
+ if(!role)return '<div class="qpop"><div class="qpop-card"><small>'+esc(label)+'</small><p>'+esc(q.text)+'</p>'+go+'</div></div>';
+ return '<div class="qpop"><div class="qpop-card" data-step="role"><small>'+esc(label)+'</small><p class="qpop-role">당신은<br><strong>'+esc(role)+'</strong>입니다.</p><button class="gold" data-qnext>상황 보기 →</button></div>'+
+  '<div class="qpop-card" data-step="case" hidden><small>'+esc(label)+' · '+esc(role)+'</small><p>'+esc(q.text)+'</p>'+go+'</div></div>';
+}
 export function clubCard(s,pending){
  if(key!==s.code+'/'+s.index){draft=null;key=s.code+'/'+s.index}
  return '<section class="club"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span class="timer" data-timer hidden></span><span data-count></span>'+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
  (s.question?'<div class="clubq"><b>'+esc(s.question.who)+'</b><p>'+esc(s.question.text)+'</p>'+'<i class="timebar" data-timebar hidden></i></div>':'')+
- '<div class="clubstage"><div class="seats"></div>'+(s.question&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?'<div class="qpop"><div class="qpop-card"><small>'+esc(s.question.who.split(' · ')[0])+'</small>'+(s.question.who.includes(' · ')?'<strong>'+esc(s.question.who.split(' · ')[1])+'</strong>':'')+'<p>'+esc(s.question.text)+'</p><button class="gold" data-qpop>'+(s.question.ox?'확인했어, 달리기 준비!':s.question.quiz?'확인했어, 답 고르기':'확인했어, 깃발 들기')+'</button></div></div>':'')+'</div>'+footer(s,pending)+
+ '<div class="clubstage"><div class="seats"></div>'+(s.question&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?popup(s):'')+'</div>'+footer(s,pending)+
  (s.phase==='reveal'&&s.correct!=null?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>':'')+'</section>';
 }
 function layout(list){
@@ -92,6 +100,7 @@ watch?.disconnect();watch=new ResizeObserver(()=>layout(list));watch.observe(lis
  if(!b){const zone=e.target.closest('[data-zone]');if(zone)oxRun(Number(zone.dataset.zone));return}
  if(b.disabled)return;if(b.dataset.ox!=null){oxRun(Number(b.dataset.ox));return}
 const s=root.clubState,pending=root.clubPending;
+ if(b.hasAttribute('data-qnext')){const box=b.closest('.qpop');box.querySelector('[data-step=role]').hidden=true;box.querySelector('[data-step=case]').hidden=false;return}
  if(b.hasAttribute('data-qpop')){seen=key;b.closest('.qpop').remove();return}
  if(b.hasAttribute('data-expand')){
   if(focused){exitFocus();if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});return}
@@ -110,7 +119,7 @@ document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
  const root=document.querySelector('.club'),s=root?.clubState;
  if(!s||s.teacher||s.phase!=='open')return;
- const pop=root.querySelector('[data-qpop]');if(pop){if(e.key==='Enter'){e.preventDefault();pop.click()}return}
+ const pop=root.querySelector('.qpop-card:not([hidden]) button');if(pop){if(e.key==='Enter'){e.preventDefault();pop.click()}return}
  if(s.question.ox){const to={ArrowLeft:0,a:0,A:0,ArrowRight:1,d:1,D:1}[e.key];if(to!=null){e.preventDefault();oxRun(to)}return}
  if(s.mine?.choice!=null||root.clubPending)return;
  const i=Number(e.key)-1;

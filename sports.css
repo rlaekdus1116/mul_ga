@@ -71,7 +71,7 @@ body>header{position:sticky;top:0;z-index:10;background:#fffcf2;border-bottom:3p
 .clubq{position:relative}.timebar{position:absolute;left:0;bottom:-3px;height:3px;background:#e5533d;transition:width .25s linear}
 .timerpick{margin-top:12px;gap:5px}.timerpick b{font-size:14px;margin-right:4px}.timerpick .small{padding:6px 9px}.timerpick .small[aria-pressed=true]{background:#21685d;color:#fff;border-color:#1c5d51}
 @media(max-width:750px){.clubhead .timer{font-size:16px;min-width:46px;padding:5px 7px}}
-.qpop-card strong{display:inline-block;margin-bottom:12px;padding:6px 16px;border-radius:30px;background:#21685d;color:#fffbea;font-size:clamp(18px,2.4vw,26px);font-weight:900}
+.qpop-card[hidden]{display:none}.qpop-role{line-height:1.5}.qpop-role strong{display:inline-block;margin:6px 6px 0 0;padding:4px 18px;border-radius:30px;background:#21685d;color:#fffbea}
 
 /* OX 달리기 */
 .seats:has(.oxfield){display:block;inset:6% 2% 3%}
@@ -89,3 +89,4 @@ body>header{position:sticky;top:0;z-index:10;background:#fffcf2;border-bottom:3p
 .oxbar{justify-content:space-between}.oxbar button{flex:1;font-size:17px;padding:12px 10px}.oxbar small{flex:1.4;text-align:center;font-size:14px;line-height:1.4}.oxbar small b{color:#ffe08a}
 @media(max-width:750px){.oxfield{--ox:64px;gap:4px;grid-template-columns:1fr .7fr 1fr}.oxfield.size-m{--ox:48px}.oxfield.size-s{--ox:36px}.oxbar button{font-size:14px;padding:10px 6px}.oxbar small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.oxfield .clubmate{animation:none}}
+.club:has(.qpop-card[data-step=role]:not([hidden])) .clubq p{visibility:hidden}

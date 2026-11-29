@@ -1,6 +1,6 @@
 import {festivalChange,festivalView,teamOf} from './festival.js';
 import {animals,animalId} from './animals.js';
-import {questions,publicQuestion,answerOf,roleCard} from './questions.js';
+import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js';
 export class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const deny=()=>{throw new GameError("입장 정보를 확인해 줘.",403)};
 function cleanName(room,raw,self){
@@ -23,7 +23,7 @@ export function stats(player,before=Infinity){
  const accuracy=answers.length?Math.round(correct.length*100/answers.length):0;
  const speed=correct.reduce((s,a)=>s+Math.max(0,20-Math.floor(a.ms/1000)),0);
  const marks=questions.map((_,k)=>{const a=(player.answers||{})[k];return !a||a.index>=before?'':a.correct?'O':'X'});
- return {marks,name:player.name,correct:correct.length,total:answers.length,accuracy,ms:correct.length?Math.round(correct.reduce((s,a)=>s+a.ms,0)/correct.length):null,score:1000*correct.length+speed+Math.round(accuracy/2),quizCorrect:correct.filter(a=>a.index>=8).length,quizTotal:answers.filter(a=>a.index>=8).length};
+ return {marks,name:player.name,correct:correct.length,total:answers.length,accuracy,ms:correct.length?Math.round(correct.reduce((s,a)=>s+a.ms,0)/correct.length):null,score:1000*correct.length+speed+Math.round(accuracy/2),quizCorrect:correct.filter(a=>a.index>=flagCount).length,quizTotal:answers.filter(a=>a.index>=flagCount).length};
 }
 export function ranked(room,before=Infinity){
  const rows=Object.values(room.players||{}).map(p=>stats(p,before));
@@ -87,6 +87,8 @@ export function mutate(room,action,body,token,now){
  if(action==='timer'){if(!limits.includes(body.seconds))throw new GameError('제한 시간을 골라 줘.');room.limit=body.seconds;return}
  if(body.phase!==room.phase||body.index!==i) return;
  if(action==='end'){room.phase='end';return}
+ // 청기백기를 중간에 마치고 OX 달리기 첫 문항으로 건너뛴다.
+ if(action==='skip'&&['open','reveal'].includes(room.phase)&&i<flagCount){room.index=flagCount;room.phase='open';room.start=now;return}
  if(action==='reveal'&&room.phase==='open'){room.phase='reveal';return}
  if(action==='next'&&['lobby','reveal'].includes(room.phase)){
    if(i+1>=questions.length){room.phase='end';return}
@@ -99,7 +101,7 @@ export function view(room,token,now=Date.now()){
  const q=questions[room.index],revealed=room.phase==='reveal'||room.phase==='end',flag=!!q?.news;
  const shown=room.phase==='open'?room.index:room.index+1,card=flag?roleCard(room.index):null;
  const players=Object.values(room.players||{}),cur=p?.answers?.[room.index];
- const out={teacher,code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index),length:questions.length,limit:limitOf(room)};
+ const out={teacher,code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index),length:questions.length,flags:flagCount,limit:limitOf(room)};
  if(room.phase==='open'&&out.limit)out.deadline=room.start+out.limit*1000;
  if(room.festival)out.festival=festivalView(room,p,teacher);
  if(q&&revealed&&!flag)Object.assign(out,{correct:q.answer,why:q.why});
