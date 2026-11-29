@@ -39,7 +39,7 @@ function people(s,pending){
 }
 function footer(s,pending){
  const open=s.phase==='open',lobby=s.phase==='lobby';
- if(s.teacher)return '<div class="clubfoot"><b data-tally></b><div class="clubbtns">'+(open?'<button data-mask></button>':'')+'<button class="gold" data-next>'+(lobby?'깃발 게임 시작':open?'마감하고 정답 공개':s.index===s.flags-1?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제')+'</button></div></div>';
+ if(s.teacher)return '<div class="clubfoot"><b data-tally></b><div class="clubbtns">'+(open?'<button data-mask></button>':'')+'<button class="gold" data-next>'+(lobby?'청기백기 시작':open?'마감하고 정답 공개':s.index===s.flags-1?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제')+'</button></div></div>';
  if(lobby)return '<div class="clubfoot">선생님이 시작하면 첫 번째 사연이 열려.</div>';
  if(!open)return '<div class="clubfoot"><b>내 응답 · '+esc(s.mine.choice==null?'미제출':s.question.options[s.mine.choice])+'</b>'+(s.practice?'<button class="gold" data-next>다음으로</button>':'')+'</div>';
  if(s.question.ox)return '<div class="clubfoot oxbar"><button data-ox="0" class="bluehand">← O 쪽으로</button><small>키보드 <b>← →</b> 로 달려가!<br>'+(s.deadline?'시간이 끝날 때':'선생님이 마감할 때')+' 서 있는 쪽이 내 답이야.</small><button data-ox="1" class="whitehand">X 쪽으로 →</button></div>';

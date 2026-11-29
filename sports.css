@@ -82,11 +82,18 @@ body>header{position:sticky;top:0;z-index:10;background:#fffcf2;border-bottom:3p
 .oxmark{position:absolute;top:2%;left:50%;transform:translateX(-50%);font:900 clamp(40px,9vw,110px)/1 system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #0004;opacity:.9;pointer-events:none}
 .oxmid{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:13px;color:#fff;background:#20342dcc;border-radius:20px;padding:2px 9px;white-space:nowrap}
 .oxrow{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-end;gap:2px 0;width:100%;max-height:100%;padding:0 2px 4px}
-.oxfield .clubmate{width:auto;height:auto;flex:0 0 auto;animation:ox-arrive .28s ease-out}
+.oxfield .clubmate{width:auto;height:auto;flex:0 0 auto}.oxfield .clubmate.myself{animation:ox-arrive .28s ease-out}
 .oxfield .figurine{width:var(--ox);height:var(--ox)}.oxfield .nametag{max-width:var(--ox)}
 @keyframes ox-arrive{from{transform:translateY(10px) scale(.9);opacity:.4}to{transform:none;opacity:1}}
 .oxzone.win{background:#ffe07a99;border:3px solid #ffd447;box-shadow:inset 0 0 0 4px #fff6}.oxzone.lose{filter:saturate(.5) brightness(.85)}
 .oxbar{justify-content:space-between}.oxbar button{flex:1;font-size:17px;padding:12px 10px}.oxbar small{flex:1.4;text-align:center;font-size:14px;line-height:1.4}.oxbar small b{color:#ffe08a}
 @media(max-width:750px){.oxfield{--ox:64px;gap:4px;grid-template-columns:1fr .7fr 1fr}.oxfield.size-m{--ox:48px}.oxfield.size-s{--ox:36px}.oxbar button{font-size:14px;padding:10px 6px}.oxbar small{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.oxfield .clubmate{animation:none}}
+@media(prefers-reduced-motion:reduce){.oxfield .clubmate.myself{animation:none}}
 .club:has(.qpop-card[data-step=role]:not([hidden])) .clubq p{visibility:hidden}
+
+/* 교사 화면 종목 고르기 */
+.eventgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.eventgrid button{display:grid;gap:2px;text-align:left;padding:11px 13px;border-radius:12px;border:1px solid #bfceba;background:#f3f6eb;color:#244d46;font-weight:900;font-size:16px}
+.eventgrid button small{font-weight:700;font-size:12px;color:#516a66}
+.eventgrid button[aria-current=true]{background:#21685d;color:#fff;border-color:#1c5d51}.eventgrid button[aria-current=true] small{color:#d7efe4}
+.eventgrid button:disabled{opacity:.5}

@@ -87,12 +87,19 @@ export function mutate(room,action,body,token,now){
  if(action==='timer'){if(!limits.includes(body.seconds))throw new GameError('제한 시간을 골라 줘.');room.limit=body.seconds;return}
  if(body.phase!==room.phase||body.index!==i) return;
  if(action==='end'){room.phase='end';return}
- // 청기백기를 중간에 마치고 OX 달리기 첫 문항으로 건너뛴다.
- if(action==='skip'&&['open','reveal'].includes(room.phase)&&i<flagCount){room.index=flagCount;room.phase='open';room.start=now;return}
+ // 개인 종목(청기백기·OX 달리기)은 각각 어디까지 열었는지 기억해 두고, 고르면 그다음 문항부터 이어 간다.
+ const reach=room.reach||={},nextFlag=reach.f||0,nextOx=reach.o||flagCount;
+ const openAt=k=>{room.index=k;room.phase='open';room.start=now;if(k<flagCount)reach.f=Math.max(nextFlag,k+1);else reach.o=Math.max(nextOx,k+1)};
+ if(action==='jump'&&room.phase!=='end'){
+   const k=body.to==='ox'?nextOx:nextFlag,limit=body.to==='ox'?questions.length:flagCount;
+   if(k>=limit)throw new GameError('이 종목은 준비한 문제를 모두 했어.');
+   openAt(k);return;
+ }
  if(action==='reveal'&&room.phase==='open'){room.phase='reveal';return}
  if(action==='next'&&['lobby','reveal'].includes(room.phase)){
-   if(i+1>=questions.length){room.phase='end';return}
-   room.index++;room.phase='open';room.start=now;return;
+   const k=room.phase==='lobby'?nextFlag:i+1===flagCount?nextOx:i+1;
+   if(k>=questions.length||(i<flagCount&&room.phase==='lobby'&&k>=flagCount)){room.phase='end';return}
+   openAt(k);return;
  }
  throw new GameError("현재 단계에서 사용할 수 없는 진행 방식이야.");
 }
@@ -102,6 +109,7 @@ export function view(room,token,now=Date.now()){
  const shown=room.phase==='open'?room.index:room.index+1,card=flag?roleCard(room.index):null;
  const players=Object.values(room.players||{}),cur=p?.answers?.[room.index];
  const out={teacher,code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index),length:questions.length,flags:flagCount,limit:limitOf(room)};
+ if(teacher)out.reach={flags:room.reach?.f||0,ox:(room.reach?.o||flagCount)-flagCount};
  if(room.phase==='open'&&out.limit)out.deadline=room.start+out.limit*1000;
  if(room.festival)out.festival=festivalView(room,p,teacher);
  if(q&&revealed&&!flag)Object.assign(out,{correct:q.answer,why:q.why});
