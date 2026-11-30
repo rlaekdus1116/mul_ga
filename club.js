@@ -1,8 +1,8 @@
 import {animals,animalId,animalSprite,poseShift} from './animals.js';
-import {cue} from './stadium-sound.js';
+import {cue,blip} from './stadium-sound.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
-let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0;
+let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0,beeped='';
 function exitFocus(){focused=false;document.body.classList.remove('club-focus');const b=document.querySelector('[data-expand]');if(b)b.textContent='광장 전체화면'}
 export function leaveClub(){clearInterval(ticker);ticker=null;watch?.disconnect();if(focused&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});exitFocus()}
 document.addEventListener('fullscreenchange',()=>{if(focused&&!document.fullscreenElement)exitFocus()});
@@ -90,12 +90,20 @@ function popup(s){
  return '<div class="qpop"><div class="qpop-card" data-step="role"><small>'+esc(label)+'</small><p class="qpop-role">당신은<br><strong>'+esc(role)+'</strong>입니다.</p><button class="gold" data-qnext>상황 보기 →</button></div>'+
   '<div class="qpop-card" data-step="case" hidden><small>'+esc(label)+' · '+esc(role)+'</small><p>'+esc(q.text)+'</p>'+go+'</div></div>';
 }
+// 정답 공개 뒤 속보: 이번 문제 정답자, 맞힌 개수 순위(교사 화면, 학생은 순위 공개를 켰을 때만), 연속 정답.
+function flash(s){
+ const right=s.people.filter(p=>p.right),streak=s.people.filter(p=>p.streak>1).sort((a,b)=>b.streak-a.streak).slice(0,5),top=(s.results||[]).filter(r=>r.correct>0&&r.rank<=3).slice(0,5);
+ const row=(label,body)=>'<div><b>'+label+'</b><span>'+body+'</span></div>';
+ return '<div class="flash"><strong>속보</strong>'+row('정답자 '+right.length+' / '+s.count+'명',right.length?right.map(p=>'<i>'+esc(p.name)+'</i>').join(''):'아직 없어')+
+  (top.length?row('맞힌 개수 순위',top.map(r=>'<i class="rank">'+r.rank+'위 '+esc(r.name)+' · '+r.correct+'개</i>').join('')):'')+
+  (streak.length?row('연속 정답',streak.map(p=>'<i class="fire">'+esc(p.name)+' · '+p.streak+'연속</i>').join('')):'')+'</div>';
+}
 export function clubCard(s,pending){
  if(key!==s.code+'/'+s.index){draft=null;key=s.code+'/'+s.index}
  return '<section class="club"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span class="timer" data-timer hidden></span><span data-count></span>'+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
  (s.question?'<div class="clubq"><b>'+esc(s.question.who)+'</b><p>'+esc(s.question.text)+'</p>'+'<i class="timebar" data-timebar hidden></i></div>':'')+
- '<div class="clubstage"><div class="seats"></div>'+(s.question&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?popup(s):'')+'</div>'+footer(s,pending)+
- (s.phase==='reveal'&&s.correct!=null?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>':'')+'</section>';
+ '<div class="clubstage"><div class="seats"></div><b class="bigcount" data-big hidden></b>'+(s.question&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?popup(s):'')+'</div>'+footer(s,pending)+
+ (s.phase==='reveal'&&s.correct!=null?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>'+flash(s):'')+'</section>';
 }
 function layout(list){
  const count=list.children.length,w=list.clientWidth,h=list.clientHeight;if(!w||!h||!count)return;
@@ -117,10 +125,12 @@ function tick(){
  const root=document.querySelector('.club'),s=root?.clubState;
  if(!s){clearInterval(ticker);ticker=null;return}
  if(s.question?.ox&&!s.teacher&&s.phase==='open'&&draft!=null&&draft!==s.mine.choice&&Date.now()-autoAt>700){autoAt=Date.now();hooks.submit(draft)}
- const el=root.querySelector('[data-timer]'),bar=root.querySelector('[data-timebar]'),on=s.phase==='open'&&s.deadline&&hooks.clock;
- el.hidden=!on;if(bar)bar.hidden=!on;if(!on)return;
+ const el=root.querySelector('[data-timer]'),bar=root.querySelector('[data-timebar]'),big=root.querySelector('[data-big]'),on=s.phase==='open'&&s.deadline&&hooks.clock;
+ el.hidden=!on;if(bar)bar.hidden=!on;if(!on){big.hidden=true;return}
  const left=s.deadline-hooks.clock(),now=Date.now();
  el.textContent=left>0?Math.ceil(left/1000)+'초':'시간 끝';el.classList.toggle('hurry',left<=5000);
+ const sec=Math.ceil(left/1000);big.hidden=left<=-1200;big.textContent=left>0?sec:'끝!';big.classList.toggle('hurry',left<=5000);
+ if(sec<=5&&sec>=0&&beeped!==key+'/'+sec){beeped=key+'/'+sec;blip(sec===0)}
  if(bar)bar.style.width=Math.max(0,Math.min(100,left/(s.limit*10)))+'%';
  if(now-autoAt<2000)return;
  if(s.teacher){

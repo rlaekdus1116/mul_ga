@@ -136,3 +136,15 @@ html *{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-se
 .retry-options button.right{background:#2e8b57;color:#fff;border-color:#1f6b41}.retry-options button.wrong{background:#f6d5d1;color:#8f2f29;border-color:#d9534f}
 .retry-options button:disabled{box-shadow:none;opacity:1}
 .retry-result{padding:14px 16px;border-radius:18px;background:#dff3e3;color:#1f5a3c}.retry-result.no{background:#fdecea;color:#8f2f29}.retry-result b{font-size:19px}.retry-result p{margin:4px 0 0;font-size:16px;line-height:1.45}
+
+/* 한가운데 큰 카운트다운 */
+.bigcount{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:3;pointer-events:none;font-size:clamp(130px,34vh,340px)!important;line-height:1;color:#fff;opacity:.5;-webkit-text-stroke:5px #1d4a44;paint-order:stroke fill;text-shadow:0 8px 0 #0003;font-variant-numeric:tabular-nums}
+.bigcount.hurry{color:#ff4b33;opacity:.92;-webkit-text-stroke-color:#fff;animation:count-pop 1s ease-out infinite}
+@keyframes count-pop{0%{scale:1.35}35%{scale:1}100%{scale:1}}
+@media(prefers-reduced-motion:reduce){.bigcount.hurry{animation:none}}
+/* 속보 */
+.flash{display:grid;gap:6px;padding:10px 14px;background:#fff3c4;color:#2b2a14;border-top:3px solid #e5533d}
+.flash strong{justify-self:start;background:#e5533d;color:#fff;border-radius:8px;padding:2px 10px;font-size:15px}
+.flash div{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.flash div b{flex:0 0 auto;font-size:15px;color:#7a3b12;min-width:8.5em}
+.flash span{display:flex;gap:5px;flex-wrap:wrap}.flash i{font-style:normal;background:#fff;border:2px solid #e3c877;border-radius:999px;padding:2px 10px;font-size:15px}
+.flash i.rank{background:#21685d;color:#fff;border-color:#17463e}.flash i.fire{background:#ffe1d6;border-color:#e5533d;color:#8f2f29}

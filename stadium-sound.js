@@ -15,3 +15,9 @@ export function cue(name){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)music?.pause();else stadiumSound(enabled)});
 document.addEventListener('pointerdown',()=>{if(inStadium&&enabled&&(!music||music.paused))stadiumSound(true)},{passive:true});
+
+// 마감 5초 전 '띠' 소리. 소리 버튼이 켜져 있을 때만 난다.
+let actx;export function blip(last=false){
+ if(!enabled||document.hidden)return;
+ try{actx||=new AudioContext();actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);o.type='square';o.frequency.value=last?1320:880;const t=actx.currentTime,d=last?.5:.12;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d)}catch{}
+}

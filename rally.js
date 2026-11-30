@@ -29,7 +29,7 @@ function controls(s){
  const status=warm?'':right?(tug?'정답! 우리 팀이 줄을 당겼어.':'정답이야. 콩주머니 하나 획득!'):f.choice==null?'이번 문제는 미제출이야.':'이번 정답을 확인해 봐.';
  let body=warm?lesson:'<div class="question-kicker">'+esc(f.title)+'</div><h2>'+status+'</h2>'+answerNote(f);
  if(available&&!f.shot&&!f.throwPending){
-  body+='<p class="aim-guide">박의 가운데를 꾹 누르고, 힘 표시가 <b>노란 구간</b>에 오면 손을 떼.</p><div class="charge-wrap"><div class="charge-track"><span class="sweet-zone"></span><i></i></div><span>던지는 힘</span></div>'+
+  body+='<p class="aim-guide">박이나 아래 버튼을 <b>꾹 눌러</b> 힘을 모으고, 힘 표시가 <b>노란 칸</b>에 오면 손을 떼!</p><div class="charge-wrap"><div class="charge-track"><span class="sweet-zone"></span><i></i></div><span>던지는 힘</span></div>'+
    '<div class="pitch-actions">'+action('easy','간편 투구 · 1점','rally-secondary')+(warm?action('next','연습 건너뛰기','rally-link'):'')+'</div>';
  }else if(available){
   body+='<p class="answer-slip"><b>'+(f.throwPending?'투구 저장 중':f.shot?.points===2?'정중앙! +2점':warm?'연습 명중!':'명중! +1점')+'</b>'+(warm?'　실전 점수는 첫 문제부터 쌓여.':'')+'</p>';
@@ -49,8 +49,8 @@ function podium(s){
 }
 
 export function createRally(host,respond){
- host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="match-scores"></div></header><div class="round-meter" aria-hidden="true"></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
- const root=host.firstElementChild,panel=root.querySelector('.match-panel'),stage=root.querySelector('.stadium-scene'),fx=stage.querySelector('.fx-layer'),pod=root.nextElementSibling;
+ host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="match-scores"></div></header><div class="round-meter" aria-hidden="true"></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="power-meter" aria-hidden="true"><span class="sweet-zone"></span><i></i><b>힘</b></div><button type="button" class="hold-throw" hidden><b>꾹 눌러서 힘 모으기</b><small>노란 칸에서 손을 떼면 정중앙!</small></button><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
+ const root=host.firstElementChild,panel=root.querySelector('.match-panel'),stage=root.querySelector('.stadium-scene'),fx=stage.querySelector('.fx-layer'),holdBtn=stage.querySelector('.hold-throw'),pod=root.nextElementSibling;
  const lanes=[...stage.querySelectorAll('.stadium-lane')],targets=lanes.map(l=>l.querySelector('.aim-target'));
  const seen=new Set(),bursts=[null,null],burstTimers=[0,0];
  let state=null,sceneKey='',holding=null,frame=0,locked=false,disposed=false;
@@ -98,6 +98,16 @@ export function createRally(host,respond){
   const img=targets[i].querySelector('img'),url='gourd-'+colors[i]+'-'+pose+'.webp';
   if(img.getAttribute('src')!==url)img.setAttribute('src',url);
  }
+ function shake(big){animate(stage,[{transform:'translate(0,0)'},{transform:'translate('+(big?-9:-4)+'px,'+(big?6:2)+'px)'},{transform:'translate('+(big?8:3)+'px,'+(big?-5:-2)+'px)'},{transform:'translate('+(big?-5:-2)+'px,3px)'},{transform:'none'}],{duration:big?420:260})}
+ function shout(text,x,y,cls=''){const el=document.createElement('b');el.className='shout '+cls;el.textContent=text;el.style.left=x+'px';el.style.top=y+'px';fx.append(el);animate(el,[{transform:'translate(-50%,-50%) scale(.3) rotate(-8deg)',opacity:0},{transform:'translate(-50%,-50%) scale(1.25) rotate(-8deg)',opacity:1,offset:.25},{transform:'translate(-50%,-50%) scale(1) rotate(-8deg)',opacity:1,offset:.75},{transform:'translate(-50%,-70%) scale(1) rotate(-8deg)',opacity:0}],{duration:1300},true);if(compactMotion())later(()=>el.remove(),1300)}
+ // 줄다리기: 이긴 팀이 영차 하고 당긴다.
+ function heave(team){
+  const sr=stage.getBoundingClientRect(),side=stage.querySelector('.tug-team.side-'+team);if(!sr.width||!side)return;
+  for(const a of side.querySelectorAll('.athlete'))animate(a,[{translate:'0 0',rotate:'0deg'},{translate:(team?18:-18)+'px 0',rotate:(team?-10:10)+'deg',offset:.3},{translate:(team?8:-8)+'px 0',rotate:(team?-5:5)+'deg',offset:.6},{translate:'0 0',rotate:'0deg'}],{duration:900,iterations:2});
+  shout('영차! '+names[team],sr.width*(team?.72:.28),sr.height*.3,'side-'+team);shake(false);
+  const r=side.getBoundingClientRect(),count=compactMotion()?0:14;
+  for(let j=0;j<count;j++){const bit=document.createElement('i');bit.className='impact-bit dust';bit.style.left=(r.left-sr.left+Math.random()*r.width)+'px';bit.style.top=(r.bottom-sr.top-6)+'px';fx.append(bit);animate(bit,[{transform:'translate(0,0) scale(1)',opacity:.8},{transform:'translate('+((team?-1:1)*(20+Math.random()*50))+'px,'+(-10-Math.random()*26)+'px) scale(2.4)',opacity:0}],{duration:700+Math.random()*400},true)}
+ }
  function celebration(event,breaks){
   const lane=lanes[event.team],target=targets[event.team],sr=stage.getBoundingClientRect(),r=target.getBoundingClientRect();
   if(!sr.width||!r.width)return;
@@ -106,19 +116,21 @@ export function createRally(host,respond){
   const sx=ar?ar.left+ar.width*.54-sr.left:sr.width*(event.team?.75:.25),sy=ar?ar.top+ar.height*.45-sr.top:sr.height*.88;
   const dx=r.left+r.width*(.5+event.x*.28)-sr.left,dy=r.top+r.height*(.51+event.y*.24)-sr.top;
   const bag=document.createElement('i');bag.className='bean-flight side-'+event.team;fx.append(bag);
-  const pts=[];for(let j=0;j<=12;j++){const k=j/12,x=sx+(dx-sx)*k,y=sy+(dy-sy)*k-Math.sin(Math.PI*k)*Math.min(110,sr.height*.38);pts.push({transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(k*305)+'deg) scale('+(1-.3*k)+')',opacity:k===1?0:1,offset:k})}
-  animate(bag,pts,{duration:550,easing:'linear'},true);
+  const pts=[];for(let j=0;j<=12;j++){const k=j/12,x=sx+(dx-sx)*k,y=sy+(dy-sy)*k-Math.sin(Math.PI*k)*Math.min(260,sr.height*.42);pts.push({transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(k*540)+'deg) scale('+(1.5-.75*k)+')',opacity:k===1?0:1,offset:k})}
+  if(actor)animate(actor,[{rotate:'0deg',translate:'0 0'},{rotate:'-16deg',translate:'-6px 4px',offset:.35},{rotate:'14deg',translate:'8px -10px',offset:.6},{rotate:'0deg',translate:'0 0'}],{duration:520});
+  animate(bag,pts,{duration:680,easing:'linear',delay:160,fill:'backwards'},true);
   later(()=>{
    if(breaks){bursts[event.team]=sceneKey;targetState(event.team);clearTimeout(burstTimers[event.team]);burstTimers[event.team]=setTimeout(()=>{bursts[event.team]=null;if(!disposed)targetState(event.team)},2100)}
    cue(breaks?'burst':event.points===2?'perfect':'hit');
-   animate(target.querySelector('img'),[{transform:'rotate(0) scale(1)'},{transform:'rotate(-9deg) scale(1.12,.91)',offset:.23},{transform:'rotate(6deg) scale(.97,1.04)',offset:.6},{transform:'none'}],{duration:490});
+   animate(target.querySelector('img'),[{transform:'rotate(0) scale(1)'},{transform:'rotate(-15deg) scale(1.2,.84)',offset:.2},{transform:'rotate(11deg) scale(.94,1.08)',offset:.5},{transform:'rotate(-5deg) scale(1.03,.98)',offset:.75},{transform:'none'}],{duration:640});
+   shake(breaks);if(breaks){shout('펑!',dx,dy,'boom');const fl=document.createElement('i');fl.className='boom-flash';fl.style.left=dx+'px';fl.style.top=dy+'px';fx.append(fl);animate(fl,[{transform:'translate(-50%,-50%) scale(.2)',opacity:.95},{transform:'translate(-50%,-50%) scale(3.2)',opacity:0}],{duration:520,easing:'ease-out'},true);if(compactMotion())fl.remove()}
    if(actor){const cheer=animalSprite(event.animal,'cheer'),old=actor.getAttribute('src');actor.src=cheer;later(()=>{if(actor.isConnected&&actor.getAttribute('src')===cheer)actor.src=old},850)}
    const label=lane.querySelector('.lane-toast');line(label,(breaks?'박 터졌다! ':event.points===2?'정중앙! ':'명중! ')+'+'+event.points);label.classList.add('on');
    const stamp=String(performance.now());label.dataset.stamp=stamp;later(()=>{if(label.dataset.stamp===stamp)label.classList.remove('on')},1450);
    const palette=['#ffda52','#ff7661','#30b8b0','#fff8df','#479de1'];
-   const count=compactMotion()?0:breaks?32:12;
-   for(let j=0;j<count;j++){const bit=document.createElement('i');bit.className='impact-bit';bit.style.background=palette[j%palette.length];bit.style.left=dx+'px';bit.style.top=dy+'px';fx.append(bit);const a=Math.random()*Math.PI*2,len=(breaks?48:20)+Math.random()*(breaks?91:43),ex=Math.cos(a)*len,ey=Math.sin(a)*len;animate(bit,[{transform:'translate(0,0)',opacity:1},{transform:'translate('+ex+'px,'+(ey+26)+'px) rotate(160deg)',opacity:0}],{duration:560+Math.random()*420,easing:'cubic-bezier(.12,.56,.3,.99)'},true)}
-  },compactMotion()?0:470);
+   const count=compactMotion()?0:breaks?70:18;
+   for(let j=0;j<count;j++){const bit=document.createElement('i');bit.className='impact-bit';bit.style.background=palette[j%palette.length];bit.style.left=dx+'px';bit.style.top=dy+'px';fx.append(bit);const a=Math.random()*Math.PI*2,len=(breaks?90:34)+Math.random()*(breaks?230:70),ex=Math.cos(a)*len,ey=Math.sin(a)*len;animate(bit,[{transform:'translate(0,0)',opacity:1},{transform:'translate('+ex+'px,'+(ey+26)+'px) rotate(160deg)',opacity:0}],{duration:(breaks?900:560)+Math.random()*520,easing:'cubic-bezier(.12,.56,.3,.99)'},true)}
+  },compactMotion()?0:830);
  }
  function update(s){
   const f=s.festival,old=state,first=!old,key=s.code+'/'+f.index+'/'+f.phase,changed=sceneKey!==key;
@@ -130,11 +142,13 @@ export function createRally(host,respond){
   const tug=f.kind==='tug';
   root.classList.toggle('solo-match',!!s.solo);root.classList.toggle('teacher-match',s.teacher);root.classList.toggle('tug-match',tug);
   line(root.querySelector('.match-bar h1'),tug?'줄다리기':'박 터뜨리기');
+  root.classList.toggle('big-stage',!s.solo&&f.phase!=='open');root.classList.toggle('mine-0',!s.teacher&&f.team===0);root.classList.toggle('mine-1',!s.teacher&&f.team===1);
+  const throwing=!s.solo&&canAim();root.classList.toggle('can-throw',throwing);holdBtn.hidden=!throwing;
   stage.querySelector('.lanes').hidden=tug;stage.querySelector('.tug-scene').hidden=!tug;
   if(tug){
    for(let i=0;i<2;i++)fill(stage.querySelector('.tug-team.side-'+i),roster(s,i));
    stage.querySelector('.tug-rope').style.transform='translateX('+(-f.rope*.3)+'%)';
-   if(changed&&!first&&f.phase==='reveal')cue(f.pull?'hit':'whistle');
+   if(changed&&!first&&f.phase==='reveal'){cue(f.pull?'hit':'whistle');if(f.pull)later(()=>heave(f.pull>0?0:1),150)}
   }
   line(root.querySelector('.round-cap'),(s.solo?'혼자 한 판':s.teacher?s.label+' · '+s.code:'우리 반 대항전 · '+names[f.team])+'　/　'+(f.phase==='warmup'?'준비 운동':(f.index+1)+'라운드'));
   const board=s.solo?'<div class="live-score"><small>내 점수</small><strong>'+f.teams[0].hits+'</strong></div><div class="best-chip">최고 '+f.best+'점</div>':
@@ -160,6 +174,12 @@ export function createRally(host,respond){
    if(!first){const breaks=f.phase!=='warmup'&&Math.floor(running[e.team]/f.goal)>Math.floor(prior/f.goal);later(()=>{if(sceneKey===key)celebration(e,breaks)},Math.min(j,8)*95)}
   }
  }
+ holdBtn.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;e.preventDefault();holdBtn.setPointerCapture(e.pointerId);startAim(state.festival.team)};
+ holdBtn.onpointerup=()=>{if(holding&&holding.pointer==null)release(false)};
+ holdBtn.onpointercancel=()=>{if(holding&&holding.pointer==null)resetAim()};
+ holdBtn.oncontextmenu=e=>e.preventDefault();
+ holdBtn.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)startAim(state.festival.team)}};
+ holdBtn.onkeyup=e=>{if(holding&&[' ','Enter'].includes(e.key)){e.preventDefault();release(false)}};
  for(const [i,target] of targets.entries()){
   target.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;e.preventDefault();startAim(i,e)};
   target.onpointermove=e=>{if(holding?.pointer===e.pointerId)aimPoint(e)};
