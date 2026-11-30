@@ -140,3 +140,21 @@ h1,h2,h3{word-break:keep-all}
 .power-meter>b{z-index:3}
 .teacher-match.big-stage .stadium-scene{min-height:clamp(300px,50vh,1000px)}
 .tug-match .tug-team .athlete{max-width:46%;height:96%}
+
+/* v14 팀 경기도 청기백기·OX와 같은 틀: 위에 문제 띠, 가운데 운동장, 아래 답 버튼. 새 문제는 팝업. */
+.match-q{position:relative;z-index:1}.match-q[hidden],.match-expand[hidden]{display:none}
+.match-expand{margin-left:10px;border:1px solid #9eae92;border-radius:9px;background:#2a5f58;color:#fff9de;padding:8px 12px;font-size:15px;white-space:nowrap}
+.match-scores{margin-left:auto}
+.rally-game .qpop-card button{border:2px solid #b8901a;border-radius:12px;background:#ffdc65;color:#2b2a14;box-shadow:0 4px 0 #b8901a}
+.big-stage .answer-list{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.big-stage .answer-list button{justify-content:center;text-align:center;min-height:58px;font-size:clamp(17px,2vw,24px);border-width:2px;border-radius:14px}
+.big-stage .teacher-options{display:flex;gap:10px;flex-wrap:wrap;list-style-position:inside;padding:0;margin:0 0 8px}.big-stage .teacher-options li{flex:1;min-width:140px;text-align:center;padding:8px 10px;border-radius:12px;background:#eff6e9;border:2px solid #aabfaf}
+.teacher-match.big-stage .stadium-scene{min-height:clamp(280px,44vh,1000px)}
+/* 운동장 전체화면 */
+.rally-focus{overflow:hidden}.rally-focus header{z-index:1}
+.rally-focus .rally-game:not(.solo-match){position:fixed;inset:0;z-index:100;border:0;border-radius:0;width:100vw;height:100dvh;min-height:0}
+.rally-focus .rally-game .stadium-scene{min-height:0}
+.rally-focus .match-standings{display:none}
+.rally-game .qpop-card button{padding:12px 22px;font-size:clamp(17px,2vw,22px)}
+.match-bar h1,.live-score{white-space:nowrap}
+@media(max-width:740px){.match-expand{padding:6px 8px;font-size:13px;margin-left:4px}.match-bar{padding-inline:10px}.round-cap{display:block;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}

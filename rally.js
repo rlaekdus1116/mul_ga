@@ -3,6 +3,7 @@ import {fieldRecords,fieldResult} from './field.js';
 import {cue,enterStadium} from './stadium-sound.js';
 
 const names=['청팀','홍팀'],colors=['blue','red'];
+let focus=false; // 운동장 전체화면 상태(종목을 바꿔도 유지)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=n=>Math.max(-1,Math.min(1,n));
 const compactMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -14,7 +15,7 @@ function laneMarkup(i){
 }
 function controls(s){
  const f=s.festival,tug=f.kind==='tug',warm=f.phase==='warmup',open=f.phase==='open',right=f.choice!=null&&f.choice===f.correct,available=!tug&&(warm||right);
- const lesson=!warm?'<div class="question-kicker">'+esc(f.title)+'</div><h2>'+esc(f.text)+'</h2>':'<div class="question-kicker">연습 투구</div><h2>첫 콩주머니를 던져 봐!</h2>';
+ const lesson=!s.solo&&!warm?'':!warm?'<div class="question-kicker">'+esc(f.title)+'</div><h2>'+esc(f.text)+'</h2>':'<div class="question-kicker">연습 투구</div><h2>첫 콩주머니를 던져 봐!</h2>';
  if(s.teacher){
   const counts='<span class="response-tally">'+(open?'제출 '+f.submitted+' / '+s.count+'명':tug?'정답 '+f.ready+'명':'투구 '+f.volleys.length+' / 정답 '+f.ready+'명')+'</span>';
   return lesson+(open?'<ol class="teacher-options">'+f.options.map(o=>'<li>'+esc(o)+'</li>').join('')+'</ol>':answerNote(f))+
@@ -27,7 +28,7 @@ function controls(s){
    '<p class="answer-slip"><b>'+(f.pending?'재연결 후 제출':'제출 완료')+'</b> '+esc(f.options[f.choice])+'</p><p class="rally-hint">'+(tug?'선생님이 마감하면 줄이 움직여.':'선생님이 마감하면 투구가 열려.')+'</p>');
  }
  const status=warm?'':right?(tug?'정답! 우리 팀이 줄을 당겼어.':'정답이야. 콩주머니 하나 획득!'):f.choice==null?'이번 문제는 미제출이야.':'이번 정답을 확인해 봐.';
- let body=warm?lesson:'<div class="question-kicker">'+esc(f.title)+'</div><h2>'+status+'</h2>'+answerNote(f);
+ let body=warm?lesson:(s.solo?'<div class="question-kicker">'+esc(f.title)+'</div>':'')+'<h2>'+status+'</h2>'+answerNote(f);
  if(available&&!f.shot&&!f.throwPending){
   body+='<p class="aim-guide">박이나 아래 버튼을 <b>꾹 눌러</b> 힘을 모으고, 힘 표시가 <b>노란 칸</b>에 오면 손을 떼!</p><div class="charge-wrap"><div class="charge-track"><span class="sweet-zone"></span><i></i></div><span>던지는 힘</span></div>'+
    '<div class="pitch-actions">'+action('easy','간편 투구 · 1점','rally-secondary')+(warm?action('next','연습 건너뛰기','rally-link'):'')+'</div>';
@@ -49,10 +50,13 @@ function podium(s){
 }
 
 export function createRally(host,respond){
- host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="match-scores"></div></header><div class="round-meter" aria-hidden="true"></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="power-meter" aria-hidden="true"><span class="sweet-zone"></span><i></i><b>힘</b></div><button type="button" class="hold-throw" hidden><b>꾹 눌러서 힘 모으기</b><small>노란 칸에서 손을 떼면 정중앙!</small></button><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
+ host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="match-scores"></div><button type="button" class="match-expand" data-act="expand">운동장 전체화면</button></header><div class="round-meter" aria-hidden="true"></div><div class="clubq match-q" hidden><b></b><p></p></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="power-meter" aria-hidden="true"><span class="sweet-zone"></span><i></i><b>힘</b></div><button type="button" class="hold-throw" hidden><b>꾹 눌러서 힘 모으기</b><small>노란 칸에서 손을 떼면 정중앙!</small></button><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
  const root=host.firstElementChild,panel=root.querySelector('.match-panel'),stage=root.querySelector('.stadium-scene'),fx=stage.querySelector('.fx-layer'),holdBtn=stage.querySelector('.hold-throw'),pod=root.nextElementSibling;
  const lanes=[...stage.querySelectorAll('.stadium-lane')],targets=lanes.map(l=>l.querySelector('.aim-target'));
  const seen=new Set(),bursts=[null,null],burstTimers=[0,0];
+ let popSeen='';const band=root.querySelector('.match-q'),expand=root.querySelector('.match-expand');
+ function setFocus(on){focus=on;document.body.classList.toggle('rally-focus',on);line(expand,on?'전체화면 닫기':'운동장 전체화면')}
+ setFocus(focus);
  let state=null,sceneKey='',holding=null,frame=0,locked=false,disposed=false;
  const animations=new Set(),timeouts=new Set();
  function later(fn,ms){const id=setTimeout(()=>{timeouts.delete(id);if(!disposed)fn()},ms);timeouts.add(id);return id}
@@ -142,7 +146,12 @@ export function createRally(host,respond){
   const tug=f.kind==='tug';
   root.classList.toggle('solo-match',!!s.solo);root.classList.toggle('teacher-match',s.teacher);root.classList.toggle('tug-match',tug);
   line(root.querySelector('.match-bar h1'),tug?'줄다리기':'박 터뜨리기');
-  root.classList.toggle('big-stage',!s.solo&&f.phase!=='open');root.classList.toggle('mine-0',!s.teacher&&f.team===0);root.classList.toggle('mine-1',!s.teacher&&f.team===1);
+  root.classList.toggle('big-stage',!s.solo);expand.hidden=!!s.solo;
+  const asked=!s.solo&&f.phase!=='warmup';band.hidden=!asked;if(asked){line(band.querySelector('b'),(tug?'줄다리기 ':'박 터뜨리기 ')+(f.index+1)+' · '+f.title);line(band.querySelector('p'),f.text)}
+  // 새 문제는 청기백기처럼 팝업으로 먼저 보여 준다.
+  const pop=stage.querySelector('.qpop'),want=asked&&!s.teacher&&f.phase==='open'&&f.choice==null&&!f.pending&&popSeen!==key;
+  if(pop&&!want)pop.remove();
+  if(want&&!pop)stage.insertAdjacentHTML('beforeend','<div class="qpop"><div class="qpop-card"><small>'+esc((tug?'줄다리기 ':'박 터뜨리기 ')+(f.index+1)+' · '+f.title)+'</small><p>'+esc(f.text)+'</p><button type="button" class="gold" data-act="qpop">확인했어, 답 고르기</button></div></div>');root.classList.toggle('mine-0',!s.teacher&&f.team===0);root.classList.toggle('mine-1',!s.teacher&&f.team===1);
   const throwing=!s.solo&&canAim();root.classList.toggle('can-throw',throwing);holdBtn.hidden=!throwing;
   stage.querySelector('.lanes').hidden=tug;stage.querySelector('.tug-scene').hidden=!tug;
   if(tug){
@@ -189,8 +198,10 @@ export function createRally(host,respond){
   target.onkeyup=e=>{if(holding&&[' ','Enter'].includes(e.key)){e.preventDefault();release(false)}};
   target.onblur=()=>{if(holding&&!holding.pointer)resetAim()};
  }
- function click(e){const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-choice'))respond('answer',Number(b.dataset.choice),b);else if(b.dataset.act==='easy')release(true);else if(b.dataset.act)respond(b.dataset.act,null,b)}
+ function click(e){const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-choice'))respond('answer',Number(b.dataset.choice),b);else if(b.dataset.act==='easy')release(true);else if(b.dataset.act==='qpop'){popSeen=sceneKey;b.closest('.qpop').remove()}else if(b.dataset.act==='expand'){if(focus){setFocus(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}else{setFocus(true);if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{})}}else if(b.dataset.act)respond(b.dataset.act,null,b)}
+ function fsChange(){if(!document.fullscreenElement&&focus&&fsWas)setFocus(false);fsWas=!!document.fullscreenElement}
+ let fsWas=!!document.fullscreenElement;document.addEventListener('fullscreenchange',fsChange);
  host.addEventListener('click',click);enterStadium(true);
- function destroy(){disposed=true;resetAim();clearTimeout(burstTimers[0]);clearTimeout(burstTimers[1]);for(const id of timeouts)clearTimeout(id);for(const a of animations)a.cancel();host.removeEventListener('click',click);enterStadium(false)}
+ function destroy(){disposed=true;resetAim();clearTimeout(burstTimers[0]);clearTimeout(burstTimers[1]);for(const id of timeouts)clearTimeout(id);for(const a of animations)a.cancel();host.removeEventListener('click',click);document.removeEventListener('fullscreenchange',fsChange);document.body.classList.remove('rally-focus');enterStadium(false)}
  return {update,destroy};
 }
