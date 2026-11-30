@@ -90,7 +90,7 @@ export function mutate(room,action,body,token,now){
  // 개인 종목(청기백기·OX 달리기)은 각각 어디까지 열었는지 기억해 두고, 고르면 그다음 문항부터 이어 간다.
  const reach=room.reach||={},nextFlag=reach.f||0,nextOx=reach.o||flagCount;
  const openAt=k=>{room.index=k;room.phase='open';room.start=now;if(k<flagCount)reach.f=Math.max(nextFlag,k+1);else reach.o=Math.max(nextOx,k+1)};
- if(action==='jump'&&room.phase!=='end'){
+ if(action==='jump'){
    const k=body.to==='ox'?nextOx:nextFlag,limit=body.to==='ox'?questions.length:flagCount;
    if(k>=limit)throw new GameError('이 종목은 준비한 문제를 모두 했어.');
    openAt(k);return;
@@ -109,12 +109,20 @@ export function view(room,token,now=Date.now()){
  const shown=room.phase==='open'?room.index:room.index+1,card=flag?roleCard(room.index):null;
  const players=Object.values(room.players||{}),cur=p?.answers?.[room.index];
  const out={teacher,code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index),length:questions.length,flags:flagCount,limit:limitOf(room)};
- if(teacher)out.reach={flags:room.reach?.f||0,ox:(room.reach?.o||flagCount)-flagCount};
+ if(teacher){out.reach={flags:room.reach?.f||0,ox:(room.reach?.o||flagCount)-flagCount};const kinds=[...(room.fieldPast||[]),...(room.festival?[room.festival]:[])].map(f=>f.kind==='tug'?'tug':'gourd');out.played={tug:kinds.includes('tug'),gourd:kinds.includes('gourd')};}
  if(room.phase==='open'&&out.limit)out.deadline=room.start+out.limit*1000;
  if(room.festival)out.festival=festivalView(room,p,teacher);
  if(q&&revealed&&!flag)Object.assign(out,{correct:q.answer,why:q.why});
  if(card&&revealed)Object.assign(out,{correct:card.answer,why:card.why});
- if(p){out.mine={name:p.name,animal:animalId(p.animal),choice:cur?.choice,streak:streakOf(p,shown)};if(revealed)out.mine.stats=stats(p);if(room.phase==='end')out.review=Object.entries(p.answers||{}).filter(([,a])=>a).map(([k,a])=>{const c=questions[k].news?roleCard(+k):questions[k];return {q:c.who,choice:publicQuestion(k).options[a.choice],correct:a.correct,why:c.why}});}
+ if(p){out.mine={name:p.name,animal:animalId(p.animal),choice:cur?.choice,streak:streakOf(p,shown)};if(revealed)out.mine.stats=stats(p);if(room.phase==='end'){
+   // 끝난 뒤 다시 보기: 수업에서 실제로 열었던 문항만(못 낸 문항 포함) 정답과 함께 보낸다.
+   const flagsOpened=room.reach?.f||0,oxOpened=room.reach?.o||flagCount;
+   out.review=questions.map((q,k)=>{
+    const a=p.answers?.[k],opened=k<flagCount?k<flagsOpened:k<oxOpened;if(!a&&!opened)return null;
+    const c=q.news?roleCard(k):q,pub=publicQuestion(k);
+    return {q:c.who,text:pub.text,options:pub.options,answer:c.answer,choice:a?a.choice:null,correct:!!a?.correct,why:c.why};
+   }).filter(Boolean);
+  }}
  out.people=players.map((student,i)=>{const a=student.answers?.[room.index];return {name:student.name,animal:animalId(student.animal),seat:student.seat??i,team:teamOf(student),streak:streakOf(student,shown),...(teacher&&student.rejoinUntil>now?{rejoin:true}:{}),submitted:!!a,...(a&&(teacher||revealed)?{choice:a.choice}:{}),...(a&&revealed?{right:a.correct}:{})}}).sort((a,b)=>a.seat-b.seat);
  if(teacher)out.results=ranked(room);
  if(room.show&&!teacher){out.results=ranked(room,room.phase==="open"?room.index:Infinity).map(({marks,...r})=>r);}

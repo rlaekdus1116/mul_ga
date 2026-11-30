@@ -134,34 +134,71 @@ async function poll(){if(mode!=='live'||busy||polling||document.hidden)return;le
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});window.addEventListener('online',poll);
 async function action(a,b,btn){return task(async()=>{if(a==='answer')put('pending'+room,{index:state.index,choice:b.choice});const d=await api(room+'/'+a,{phase:state.phase,index:state.index,...b});if(a==='answer')put('pending'+room,null);const soft=a==='answer'&&d.question?.ox&&d.phase==='open'&&d.index===state.index&&document.querySelector('.oxrun');state=d;snapshot=JSON.stringify(d);if(soft)refreshClub(d,null);else renderLive();if(a==='answer')beep()},btn)}
 function rosterChips(s){return s.people.map(p=>'<span class="person '+(p.submitted?'yes':'')+'">'+esc(p.name)+(p.submitted?' ✓':'')+'</span>').join('')||'<p class="empty">아직 입장한 학생이 없어.</p>'}
+let picked=null,retry=null;
+// 학생 결과 화면
+function finale(s){
+ const m=s.mine,st=m.stats,list=s.review||[],missed=list.filter(r=>!r.correct);
+ const card=r=>'<article class="review-card '+(r.correct?'ok':'no')+'"><b class="mark">'+(r.correct?'O':'X')+'</b><div><small>'+esc(r.q)+'</small><p>'+esc(r.text)+'</p><p class="mine">내 답 · '+(r.choice==null?'못 냈어':esc(r.options[r.choice]))+(r.correct?'':'　→　정답 · '+esc(r.options[r.answer]))+'</p><p class="why">'+esc(r.why)+'</p></div></article>';
+ return '<section class="finale"><div class="finale-hero"><img src="'+animalSprite(m.animal,'cheer')+'" alt=""><div><small>'+esc(s.label)+'</small><h2>'+esc(m.name)+', 수고했어!</h2><p class="finale-score"><b>'+st.score.toLocaleString()+'</b>점</p></div></div>'+
+  '<div class="finale-stats">'+[['맞힌 문제',st.correct+' / '+list.length],['정확도',st.accuracy+'%'],['OX 달리기',st.quizCorrect+' / '+st.quizTotal]].map(([l,v])=>'<div><small>'+l+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+
+  (missed.length?'<button class="primary finale-retry" id="retry">'+ic('play')+'틀린 문제 '+missed.length+'개 다시 풀기</button>':list.length?'<p class="finale-perfect">틀린 문제가 하나도 없어. 완벽해!</p>':'')+
+  '<details class="finale-list"'+(missed.length?'':' open')+'><summary>내 답과 해설 다시 보기 ('+list.length+'문제)</summary>'+list.map(card).join('')+'</details>'+scoreNote+'</section>';
+}
+// 틀린 문제 다시 풀기: 이 기기에서만 연습하고 점수에는 반영하지 않는다.
+function renderRetry(){
+ const r=retry,q=r.list[r.i],done=r.i>=r.list.length;
+ if(done){
+  app.innerHTML='<div class="student"><section class="finale retry"><div class="finale-hero"><img src="'+animalSprite(state.mine.animal,r.right===r.list.length?'cheer':'neutral')+'" alt=""><div><small>다시 풀기 끝</small><h2>'+r.list.length+'문제 중 '+r.right+'문제를 맞혔어!</h2><p>'+(r.right===r.list.length?'이제 다 알겠다!':'헷갈린 문제는 해설을 한 번 더 읽어 봐.')+'</p></div></div><div class="actions">'+(r.right<r.list.length?primary('again','한 번 더 풀기','play'):'')+small('back','내 결과로 돌아가기')+'</div></section></div>';
+  if($('#again'))$('#again').onclick=()=>{retry={list:r.list,i:0,right:0,picked:null};renderRetry()};
+  $('#back').onclick=()=>{retry=null;renderLive()};return;
+ }
+ const answered=r.picked!=null,ok=r.picked===q.answer;
+ app.innerHTML='<div class="student"><section class="finale retry"><div class="row between"><b class="retry-step">다시 풀기 '+(r.i+1)+' / '+r.list.length+'</b>'+small('back','그만하기')+'</div><div class="retry-q"><small>'+esc(q.q)+'</small><p>'+esc(q.text)+'</p></div>'+
+  '<div class="retry-options">'+q.options.map((o,i)=>'<button data-retry="'+i+'"'+(answered?' disabled':'')+' class="'+(answered?(i===q.answer?'right':i===r.picked?'wrong':''):'')+'">'+esc(o)+'</button>').join('')+'</div>'+
+  (answered?'<div class="retry-result '+(ok?'ok':'no')+'"><b>'+(ok?'정답이야!':'아쉬워. 정답은 '+esc(q.options[q.answer])+'.')+'</b><p>'+esc(q.why)+'</p></div>'+primary('retryNext',r.i+1<r.list.length?'다음 문제':'결과 보기','play'):'')+'</section></div>';
+ $('#back').onclick=()=>{retry=null;renderLive()};
+ app.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{r.picked=Number(b.dataset.retry);if(r.picked===q.answer)r.right++;beep(r.picked===q.answer);renderRetry()});
+ if($('#retryNext'))$('#retryNext').onclick=()=>{r.i++;r.picked=null;renderRetry()};
+}
 function gameTitle(s){return s.phase==='end'?'수업 결과':s.phase==='lobby'?'수업 대기실':(s.index<s.flags?'청기백기 '+(s.index+1)+' / '+s.flags:'OX 달리기 '+(s.index-s.flags+1)+' / '+(s.length-s.flags))}
 function rankWidget(rows){return '<section class="panel results-sheet"><h2>'+ic('cup')+' 실시간 순위</h2><div class="ranklist">'+(rows.length?rows.map(p=>'<div class="rankrow"><span><b>'+p.rank+'위</b>　'+esc(p.name)+'</span><b>'+p.score.toLocaleString()+'점</b></div>').join(''):'<p class="empty">학생이 입장하면 순위가 표시돼.</p>')+'</div></section>'}
 function resultTable(rows){return '<div class="tablewrap"><table><thead><tr>'+['순위','이름','점수','정답/제출','정확도','정답 평균 시간','OX 정답/제출'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+[r.rank,esc(r.name),r.score,r.correct+'/'+r.total,r.accuracy+'%',r.ms==null?'—':(r.ms/1000).toFixed(1)+'초',r.quizCorrect+'/'+r.quizTotal].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
 const scoreNote='<details><summary>점수 계산 방법</summary><p class="note">정답마다 1,000점에 속도 점수 0~20점을 더해. 문제를 연 뒤 1초마다 속도 점수가 1점 줄고, 20초 이후에도 정답 기본 점수는 같아. 정확도는 정답 수 ÷ 제출 수이고 최대 50점으로 반영해. 오답과 미제출은 문항 점수가 없어. 점수가 같으면 정답 수, 정확도, 정답 평균 시간 순으로 비교해.</p></details>';
-function renderLive(){const s=state,t=s.teacher,open=s.phase==='open',reveal=s.phase==='reveal',end=s.phase==='end';
+function renderLive(){retry=null;const s=state,t=s.teacher,open=s.phase==='open',reveal=s.phase==='reveal',end=s.phase==='end';
  document.body.classList.toggle('playing',!t&&(open||reveal));
  const pending=!t&&open&&s.mine.choice==null?get('pending'+room):null;
  let top='<div class="titlebar"><div class="row between"><div class="eyeline">'+ic(t?'teacher':'user')+esc(t?s.label:s.mine.name)+' · <span class="digits">'+s.code+'</span></div><div class="row">'+(t?small('manage','학생 관리')+small('allrooms','수업 목록'):s.phase==='lobby'?small('changeName','이름 바꾸기')+small('changeAnimal','동물 바꾸기'):'')+'</div></div><h1>'+gameTitle(s)+'</h1></div>';
  if(s.festival?.active){renderFestival(s);return}
  leaveRally();
  if(end)leaveClub();
- let stage=end?(t?'<section class="panel results-sheet"><div class="row between"><h2>학생별 최종 기록</h2>'+small('csv','CSV 내려받기')+'</div>'+resultTable(s.results)+scoreNote+'</section>':'<section class="panel results-sheet"><h2>'+esc(s.mine.name)+'의 기록</h2><div class="metrics mainaction">'+[['총점',s.mine.stats.score+'점'],['정답/제출',s.mine.stats.correct+'/'+s.mine.stats.total],['정확도',s.mine.stats.accuracy+'%'],['OX 달리기',s.mine.stats.quizCorrect+'/'+s.mine.stats.quizTotal]].map(([l,v])=>'<div class="metric"><small>'+l+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+scoreNote+'<details class="endlist"><summary>내 답과 해설 다시 보기</summary>'+(s.review||[]).map(a=>'<p><b>'+esc(a.q)+'</b> · '+(a.correct?'정답':'오답')+'<br>내 답 · '+esc(a.choice)+'<br>'+esc(a.why)+'</p>').join('')+'</details></section>'):clubCard(s,pending);
+ let stage=end?(t?'<section class="panel results-sheet"><div class="row between"><h2>학생별 최종 기록</h2>'+small('csv','CSV 내려받기')+'</div>'+resultTable(s.results)+scoreNote+'</section>':finale(s)):clubCard(s,pending);
 
- let controls=t?'<section class="panel"><div class="row between"><h2>수업 진행</h2><span class="tag" id="joined">'+s.count+'명 입장</span></div>'+(s.phase==='lobby'?'<p class="note">반 코드</p><p class="bigcode">'+s.code+'</p>':!end?'<p class="note">현재 문항 응답　<b id="answered">'+s.submitted+' / '+s.count+'명</b></p>':'<p class="note">저장 완료 · '+esc(s.storage)+'</p>')+(!end?'<div class="mainaction">'+primary('advance',s.phase==='lobby'?'청기백기 시작':open?'마감하고 정답 공개':s.index===s.flags-1?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제',open?'check':'play')+'</div>':'')+'<div class="hr"></div><button class="switch" id="showrank" role="switch" aria-checked="'+s.show+'"><span class="track"></span>학생 순위 공개 '+(s.show?'켜짐':'꺼짐')+'</button><p class="note">게임 중에도 언제든 바꿀 수 있어.</p><div class="row timerpick"><b>제한 시간</b>'+[0,10,15,20,30].map(n=>'<button class="small" data-limit="'+n+'" aria-pressed="'+(s.limit===n)+'">'+(n?n+'초':'끔')+'</button>').join('')+'</div><p class="note">시간이 끝나거나 모두 제출하면 자동으로 정답을 공개해.</p><div class="actions">'+small('backup','교사용 키 보관')+(!end?small('end','수업 종료'):'')+'</div></section>':'';
- if(t&&!end){
-  const inFlags=s.phase!=='lobby'&&s.index<s.flags,inOx=s.phase!=='lobby'&&!inFlags,oxAll=s.length-s.flags;
-  const pick=(id,name,note,on,off)=>'<button id="'+id+'" aria-current="'+!!on+'"'+(off?' disabled':'')+'>'+name+'<small>'+note+'</small></button>';
-  controls='<section class="panel eventpick"><h2>종목 고르기</h2><div class="eventgrid">'+
-   pick('jumpFlags','청기백기',s.reach.flags+' / '+s.flags+' 라운드 진행',inFlags,s.reach.flags>=s.flags||(inFlags&&open))+
-   pick('jumpOx','OX 달리기',s.reach.ox+' / '+oxAll+' 문제 진행',inOx,s.reach.ox>=oxAll||(inOx&&open))+
-   pick('tugStart','줄다리기','팀 경기',false,open)+pick('fieldStart','박 터뜨리기','팀 경기',false,open)+
-   '</div><p class="note">개인 종목은 하던 곳 다음부터 이어져. 팀 경기는 열려 있는 문제를 마감한 뒤 시작할 수 있어.</p></section>'+controls;
+ let controls=t?'<section class="panel"><div class="row between"><h2>수업 진행</h2><span class="tag" id="joined">'+s.count+'명 입장</span></div>'+(s.phase==='lobby'?'<p class="note">반 코드</p><p class="bigcode">'+s.code+'</p>':!end?'<p class="note">현재 문항 응답　<b id="answered">'+s.submitted+' / '+s.count+'명</b></p>':'<p class="note">저장 완료 · '+esc(s.storage)+'</p>')+(!end&&s.phase!=='lobby'?'<div class="mainaction">'+primary('advance',open?'마감하고 정답 공개':s.index===s.flags-1?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제',open?'check':'play')+'</div>':'')+'<div class="hr"></div><button class="switch" id="showrank" role="switch" aria-checked="'+s.show+'"><span class="track"></span>학생 순위 공개 '+(s.show?'켜짐':'꺼짐')+'</button><p class="note">게임 중에도 언제든 바꿀 수 있어.</p><div class="row timerpick"><b>제한 시간</b>'+[0,10,15,20,30].map(n=>'<button class="small" data-limit="'+n+'" aria-pressed="'+(s.limit===n)+'">'+(n?n+'초':'끔')+'</button>').join('')+'</div><p class="note">시간이 끝나거나 모두 제출하면 자동으로 정답을 공개해.</p><div class="actions">'+small('backup','교사용 키 보관')+(!end?small('end','수업 종료'):'')+'</div></section>':'';
+ if(t){
+  const inFlags=!end&&s.phase!=='lobby'&&s.index<s.flags,inOx=!end&&s.phase!=='lobby'&&!inFlags,oxAll=s.length-s.flags;
+  const events=[
+   {id:'flags',name:'청기백기',note:s.reach.flags+' / '+s.flags+' 라운드 진행',done:s.reach.flags>=s.flags,now:inFlags},
+   {id:'ox',name:'OX 달리기',note:s.reach.ox+' / '+oxAll+' 문제 진행',done:s.reach.ox>=oxAll,now:inOx},
+   {id:'tug',name:'줄다리기',note:s.played.tug?'팀 경기 · 다시 할 수 있어':'팀 경기 · 아직 안 했어',team:true},
+   {id:'gourd',name:'박 터뜨리기',note:s.played.gourd?'팀 경기 · 다시 할 수 있어':'팀 경기 · 아직 안 했어',team:true}];
+  let chosen=events.find(e=>e.id===picked&&!e.done);if(!chosen)picked=null;
+  const blocked=chosen?.team&&open;
+  controls='<section class="panel eventpick"><h2>'+(end?'더 할 종목 고르기':'종목 고르기')+'</h2><div class="eventgrid">'+events.map(e=>'<button data-pick="'+e.id+'" aria-pressed="'+(picked===e.id)+'" aria-current="'+!!e.now+'"'+(e.done?' disabled':'')+'>'+e.name+'<small>'+(e.done?'준비한 문제를 모두 했어':e.note)+'</small></button>').join('')+'</div>'+
+   '<div class="mainaction"><button class="primary" id="startEvent"'+(!chosen||blocked?' disabled':'')+'>'+ic('play')+(chosen?chosen.name+' 시작하기':'종목을 먼저 골라 줘')+'</button></div>'+
+   '<p class="note">'+(blocked?'열려 있는 문제를 먼저 마감해야 팀 경기를 시작할 수 있어.':end?'고른 종목을 시작하면 수업이 다시 열려. 끝나면 수업 종료를 다시 눌러 줘.':'종목을 고른 뒤 시작하기를 눌러야 시작해. 개인 종목은 하던 곳 다음부터 이어져.')+'</p></section>'+controls;
  }
  if(s.festival?.phase==='end')stage+=fieldRecords(s.festival);
  let people=t&&!end?'<section class="panel"><h2>참가 학생</h2><div class="people" id="roster">'+rosterChips(s)+'</div></section>':'';
  app.innerHTML='<div class="'+(t?'':'student')+'">'+top+(t?'<div class="cols"><div class="gap" style="align-content:start">'+stage+'<div id="liverank">'+(s.show&&!end?rankWidget(s.results):'')+'</div></div><aside class="gap" style="align-content:start">'+controls+people+'</aside></div>':'<div class="gap">'+stage+(s.show?'<div class="world-ranks">'+rankWidget(s.results||[])+'</div>':'')+'</div>')+'</div>';
- if(t){$('#manage').onclick=manageStudents;if($('#fieldStart')){$('#fieldStart').onclick=e=>fieldAction('fieldStart',e.currentTarget);$('#tugStart').onclick=e=>fieldAction('fieldStart',e.currentTarget,undefined,'tug')}$('#allrooms').onclick=()=>go('?teacher=1');$('#backup').onclick=()=>{modal('<h2>교사용 접근 키</h2><p>다른 기기에서 수업 기록을 열 때 쓰는 키야. 학생에게 공유하는 QR에는 들어 있지 않아.</p><div class="setting"><b>반 코드 '+room+'</b><p class="mono">'+esc(token)+'</p></div>')};$('#showrank').onclick=e=>action('rank',{show:!s.show},e.currentTarget);app.querySelectorAll('[data-limit]').forEach(b=>b.onclick=()=>action('timer',{seconds:Number(b.dataset.limit)},b));if(!end){$('#advance').onclick=e=>action(open?'reveal':'next',{},e.currentTarget);for(const [id,to,name] of [['jumpFlags','flags','청기백기'],['jumpOx','ox','OX 달리기']])$('#'+id).onclick=e=>{const btn=e.currentTarget;if(!open){action('jump',{to},btn);return}modal('<h2>'+name+'(으)로 넘어갈까?</h2><p>지금 열려 있는 문제는 이대로 닫혀. 아직 안 낸 학생은 미제출로 기록돼.</p><div class="actions">'+small('cancel','계속 진행')+primary('dojump',name+' 열기')+'</div>');$('#cancel').onclick=()=>dlg.close();$('#dojump').onclick=()=>{dlg.close();action('jump',{to})}};$('#end').onclick=()=>{modal('<h2>여기서 수업을 끝낼까?</h2><p>지금까지 제출한 답으로 최종 점수를 저장해. 종료한 수업은 결과만 열 수 있어.</p><div class="actions">'+small('cancel','계속 진행')+primary('finish','수업 종료')+'</div>');$('#cancel').onclick=()=>dlg.close();$('#finish').onclick=()=>{dlg.close();action('end',{})}}}else $('#csv').onclick=exportCSV;
+ if(t){$('#manage').onclick=manageStudents;app.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{picked=picked===b.dataset.pick?null:b.dataset.pick;renderLive()});
+  $('#startEvent').onclick=e=>{const id=picked,btn=e.currentTarget,name={flags:'청기백기',ox:'OX 달리기'}[id];picked=null;
+   if(!name){fieldAction('fieldStart',btn,undefined,id==='tug'?'tug':undefined);return}
+   if(!open){action('jump',{to:id},btn);return}
+   modal('<h2>'+name+'(으)로 넘어갈까?</h2><p>지금 열려 있는 문제는 이대로 닫혀. 아직 안 낸 학생은 미제출로 기록돼.</p><div class="actions">'+small('cancel','계속 진행')+primary('dojump',name+' 열기')+'</div>');
+   $('#cancel').onclick=()=>dlg.close();$('#dojump').onclick=()=>{dlg.close();action('jump',{to:id})};
+  };$('#allrooms').onclick=()=>go('?teacher=1');$('#backup').onclick=()=>{modal('<h2>교사용 접근 키</h2><p>다른 기기에서 수업 기록을 열 때 쓰는 키야. 학생에게 공유하는 QR에는 들어 있지 않아.</p><div class="setting"><b>반 코드 '+room+'</b><p class="mono">'+esc(token)+'</p></div>')};$('#showrank').onclick=e=>action('rank',{show:!s.show},e.currentTarget);app.querySelectorAll('[data-limit]').forEach(b=>b.onclick=()=>action('timer',{seconds:Number(b.dataset.limit)},b));if(!end){if($('#advance'))$('#advance').onclick=e=>action(open?'reveal':'next',{},e.currentTarget);$('#end').onclick=()=>{modal('<h2>여기서 수업을 끝낼까?</h2><p>지금까지 제출한 답으로 최종 점수를 저장해. 종료한 수업은 결과만 열 수 있어.</p><div class="actions">'+small('cancel','계속 진행')+primary('finish','수업 종료')+'</div>');$('#cancel').onclick=()=>dlg.close();$('#finish').onclick=()=>{dlg.close();action('end',{})}}}else $('#csv').onclick=exportCSV;
  }
+ if($('#retry'))$('#retry').onclick=()=>{retry={list:(s.review||[]).filter(r=>!r.correct),i:0,right:0,picked:null};renderRetry()};
  if(!t&&s.phase==='lobby')$('#changeAnimal').onclick=()=>{
   modal(animalPicker(animalId(s.mine.animal))+primary('applyAnimal','이 동물로 참여'));
   $('#applyAnimal').onclick=e=>{const animal=$('#modal input[name="animal"]:checked').value;const btn=e.currentTarget;

@@ -103,3 +103,36 @@ body>header{position:sticky;top:0;z-index:10;background:#fffcf2;border-bottom:3p
 .eventgrid button small{font-weight:700;font-size:12px;color:#516a66}
 .eventgrid button[aria-current=true]{background:#21685d;color:#fff;border-color:#1c5d51}.eventgrid button[aria-current=true] small{color:#d7efe4}
 .eventgrid button:disabled{opacity:.5}
+
+/* 전체 글꼴: 주아(둥근 손글씨풍). 한 가지 굵기만 있어서 가짜 굵게는 끈다. 불러오지 못하면 기본 글꼴로 보인다. */
+html{font-synthesis-weight:none}
+html *{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif!important;letter-spacing:0!important}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace!important}
+/* 종목 고르기: 고른 종목 표시 */
+.eventgrid button[aria-pressed=true]{background:#ffd447;color:#2b2a14;border-color:#b8901a;box-shadow:0 3px 0 #b8901a}.eventgrid button[aria-pressed=true] small{color:#5a4a12}
+.eventgrid button[aria-current=true][aria-pressed=false]{background:#dcebe1;color:#244d46;border-color:#21685d}.eventgrid button[aria-current=true][aria-pressed=false] small{color:#516a66}
+/* 학생 결과 화면 */
+.finale{display:grid;gap:16px;max-width:760px;margin:0 auto;padding:clamp(16px,3vw,28px);border-radius:28px;background:linear-gradient(180deg,#fff7d6,#fffdf4 42%);border:3px solid #f1c95c;box-shadow:0 8px 0 #e9d9a6}
+.finale-hero{display:flex;align-items:center;gap:clamp(10px,3vw,24px);padding:14px 18px;border-radius:22px;background:#21685d;color:#fffbea}
+.finale-hero img{width:clamp(96px,22vw,170px);height:auto;margin:-28px 0 -14px;filter:drop-shadow(0 6px 0 #0003)}
+.finale-hero small{font-size:15px;color:#cfe9dc}.finale-hero h2{margin:2px 0 4px;font-size:clamp(22px,4vw,34px);color:#fff}.finale-hero p{margin:0;font-size:16px}
+.finale-score b{font-size:clamp(34px,7vw,58px);color:#ffd447;margin-right:4px}
+.finale-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.finale-stats div{display:grid;gap:2px;text-align:center;padding:12px 6px;border-radius:18px;background:#fff;border:2px solid #e3dcc0}
+.finale-stats small{font-size:14px;color:#6b6a55}.finale-stats strong{font-size:clamp(20px,4vw,30px);color:#21685d}
+.finale .primary.finale-retry{font-size:clamp(18px,3vw,22px);padding:16px;border-radius:18px;box-shadow:0 5px 0 #17463e}
+.finale-perfect{margin:0;text-align:center;padding:14px;border-radius:18px;background:#dff3e3;color:#1f5a3c;font-size:18px}
+.finale-list summary{cursor:pointer;font-size:17px;padding:8px 2px}
+.review-card{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:12px 14px;border-radius:18px;background:#fff;border:2px solid #cfe3d4}
+.review-card.no{border-color:#f0c4bd;background:#fff8f6}
+.review-card .mark{flex:0 0 40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#2e8b57;color:#fff;font-size:22px}.review-card.no .mark{background:#d9534f}
+.review-card small{color:#6b6a55;font-size:13px}.review-card p{margin:2px 0;font-size:16px;line-height:1.45}.review-card .mine{color:#21685d}.review-card.no .mine{color:#b23b34}.review-card .why{color:#5d5c4b;font-size:15px}
+/* 틀린 문제 다시 풀기 */
+.retry-step{font-size:18px;color:#21685d}
+.retry-q{padding:18px;border-radius:20px;background:#fff;border:2px solid #e3dcc0;text-align:center}
+.retry-q small{font-size:15px;color:#6b6a55}.retry-q p{margin:6px 0 0;font-size:clamp(21px,3.6vw,30px);line-height:1.4;word-break:keep-all}
+.retry-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.retry-options button{padding:18px 12px;border-radius:18px;border:3px solid #21685d;background:#fff;color:#21685d;font-size:clamp(18px,3vw,22px);box-shadow:0 4px 0 #21685d44}
+.retry-options button.right{background:#2e8b57;color:#fff;border-color:#1f6b41}.retry-options button.wrong{background:#f6d5d1;color:#8f2f29;border-color:#d9534f}
+.retry-options button:disabled{box-shadow:none;opacity:1}
+.retry-result{padding:14px 16px;border-radius:18px;background:#dff3e3;color:#1f5a3c}.retry-result.no{background:#fdecea;color:#8f2f29}.retry-result b{font-size:19px}.retry-result p{margin:4px 0 0;font-size:16px;line-height:1.45}

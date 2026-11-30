@@ -1,4 +1,5 @@
 import {animals,animalId,animalSprite,poseShift} from './animals.js';
+import {cue} from './stadium-sound.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
 let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0;
@@ -12,8 +13,9 @@ function choice(s,p,pending){
  return visible(s)?p.choice:null;
 }
 // OX 달리기: 운동장 왼쪽이 O, 오른쪽이 X. 내 캐릭터는 방향키(또는 버튼)를 누르고 있는 동안 달린다.
-const runKeys={ArrowLeft:-1,a:-1,A:-1,ArrowRight:1,d:1,D:1};
-let myX=50,runDir=0,runTo=null,runRaf=0,runLast=0,runKey='';
+const runKeys={ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0],ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1]};
+const held=new Set();
+let myX=50,myY=75,runDir=0,runUp=0,runTo=null,runRaf=0,runLast=0,runKey='',cueMark='';
 const zoneOf=x=>x<46?0:x>54?1:null;
 // 다른 친구들이 설 자리: 구역 안에서 겹치지 않게 흩어 놓는다.
 function slot(i,pick){const r=(i*37%100)/100;return [pick===0?7+r*33:pick===1?60+r*33:44+r*12,56+(i*53%100)/100*38]}
@@ -24,13 +26,13 @@ function oxSync(root,s,pending){
   const size=s.people.length>24?'s':s.people.length>10?'m':'l';
   list.innerHTML='<div class="oxrun size-'+size+'"><div class="oxside o" data-zone="0"><b>O</b></div><div class="oxside x" data-zone="1"><b>X</b></div><i class="oxline"></i>'+s.people.map((p,i)=>'<div class="runner'+(p.name===s.mine?.name?' myself':'')+'" data-i="'+i+'"><div class="figurine"><img src="'+animalSprite(p.animal,'neutral')+'" draggable="false" alt="'+animals[animalId(p.animal)]+'"></div><span class="nametag" title="'+esc(p.name)+'">'+(p.name===s.mine?.name?'나 · ':'')+esc(p.name)+'</span></div>').join('')+'</div>';
   list.lastMarkup=null;field=list.firstChild;field.dataset.sig=sig;
-  if(runKey!==s.code+':'+s.index){runKey=s.code+':'+s.index;const mine=s.mine?.choice;myX=mine===0?24:mine===1?76:50;runDir=0;runTo=null}
+  if(runKey!==s.code+':'+s.index){runKey=s.code+':'+s.index;const mine=s.mine?.choice,at=s.people.findIndex(p=>p.name===s.mine?.name);myX=mine===0?24:mine===1?76:50;myY=slot(Math.max(0,at),null)[1];runDir=runUp=0;runTo=null;held.clear()}
  }
  const reveal=s.phase==='reveal';
  field.dataset.win=reveal?s.correct:'';
  s.people.forEach((p,i)=>{
   const el=field.children[i+3],own=p.name===s.mine?.name,pick=choice(s,p,pending);let [x,y]=slot(i,pick);
-  if(own)x=myX;
+  if(own){x=myX;y=myY}
   else{const before=parseFloat(el.style.left);if(!Number.isNaN(before)&&Math.abs(before-x)>.5){el.classList.toggle('left',x<before);el.classList.add('running');clearTimeout(el.stop);el.stop=setTimeout(()=>el.classList.remove('running'),750)}}
   el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=Math.round(y);
   el.classList.toggle('miss',p.right===false);el.classList.toggle('hit',p.right===true);
@@ -40,25 +42,27 @@ function oxSync(root,s,pending){
 function runLoop(now){
  const root=document.querySelector('.club'),s=root?.clubState,el=root?.querySelector('.runner.myself');
  const stop=()=>{runRaf=0;el?.classList.remove('running')};
- if(!el||s.teacher||s.phase!=='open'||root.querySelector('.qpop')){runDir=0;runTo=null;stop();return}
+ if(!el||s.teacher||s.phase!=='open'||root.querySelector('.qpop')){runDir=runUp=0;runTo=null;held.clear();stop();return}
  const dt=Math.min(.05,(now-runLast)/1000);runLast=now;
  let dir=runDir;
  if(!dir&&runTo!=null){if(Math.abs(runTo-myX)<1.2)runTo=null;else dir=Math.sign(runTo-myX)}
- if(!dir){stop();return}
- myX=Math.max(5,Math.min(95,myX+dir*48*dt));
- el.style.left=myX+'%';el.classList.add('running');el.classList.toggle('left',dir<0);
+ if(!dir&&!runUp){stop();return}
+ myX=Math.max(5,Math.min(95,myX+dir*48*dt));myY=Math.max(48,Math.min(96,myY+runUp*40*dt));
+ el.style.left=myX+'%';el.style.top=myY+'%';el.style.zIndex=Math.round(myY);el.classList.add('running');if(dir)el.classList.toggle('left',dir<0);
  const zone=zoneOf(myX);
  if(zone!=null&&zone!==(draft??s.mine.choice)){draft=zone;hooks.submit(zone)}
  runRaf=requestAnimationFrame(runLoop);
 }
 // dir: -1 왼쪽, 1 오른쪽, 0 멈춤. to: 그 지점까지 알아서 달려가기.
-function run(dir,to=null){
+function run(dir,to=null,up=0){
  const s=document.querySelector('.club')?.clubState;
  if(!s||s.teacher||s.phase!=='open'||!s.question?.ox)return;
- runDir=dir;runTo=to;
- if((dir||to!=null)&&!runRaf){runLast=performance.now();runRaf=requestAnimationFrame(runLoop)}
+ runDir=dir;runUp=up;runTo=to;
+ if((dir||up||to!=null)&&!runRaf){runLast=performance.now();runRaf=requestAnimationFrame(runLoop)}
 }
-document.addEventListener('keyup',e=>{if(runKeys[e.key]===runDir)run(0)});window.addEventListener('blur',()=>run(0));
+// 누르고 있는 방향키를 모아 가로·세로 방향을 정한다(대각선도 된다).
+function steer(){let x=0,y=0;for(const k of held){x+=runKeys[k][0];y+=runKeys[k][1]}run(Math.sign(x),null,Math.sign(y))}
+document.addEventListener('keyup',e=>{if(held.delete(e.key))steer()});window.addEventListener('blur',()=>{held.clear();run(0)});
 function people(s,pending){
  if(!s.people.length)return '<div class="emptyclub"><b>친구들을 기다리는 중</b><br>반 코드 '+esc(s.code)+'</div>';
  return s.people.map(p=>{
@@ -70,10 +74,10 @@ function people(s,pending){
 }
 function footer(s,pending){
  const open=s.phase==='open',lobby=s.phase==='lobby';
- if(s.teacher)return '<div class="clubfoot"><b data-tally></b><div class="clubbtns">'+(open?'<button data-mask></button>':'')+'<button class="gold" data-next>'+(lobby?'청기백기 시작':open?'마감하고 정답 공개':s.index===s.flags-1?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제')+'</button></div></div>';
+ if(s.teacher)return '<div class="clubfoot"><b data-tally></b><div class="clubbtns">'+(open?'<button data-mask></button>':'')+(lobby?'<small>오른쪽에서 종목을 고르고 시작하기를 눌러 줘.</small>':'<button class="gold" data-next>'+(open?'마감하고 정답 공개':s.index===s.flags-1?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제')+'</button>')+'</div></div>';
  if(lobby)return '<div class="clubfoot">선생님이 시작하면 첫 번째 사연이 열려.</div>';
  if(!open)return '<div class="clubfoot"><b>내 응답 · '+esc(s.mine.choice==null?'미제출':s.question.options[s.mine.choice])+'</b>'+(s.practice?'<button class="gold" data-next>다음으로</button>':'')+'</div>';
- if(s.question.ox)return '<div class="clubfoot oxbar"><button data-ox="-1" class="bluehand">← O 쪽으로</button><small>방향키 <b>← →</b> 나 버튼을 <b>꾹 누르면</b> 달려가!<br>'+(s.deadline?'시간이 끝날 때':'선생님이 마감할 때')+' 서 있는 쪽이 내 답이야.</small><button data-ox="1" class="whitehand">X 쪽으로 →</button></div>';
+ if(s.question.ox)return '<div class="clubfoot oxbar"><button data-ox="-1" class="bluehand">← O 쪽으로</button><small>방향키 <b>← → ↑ ↓</b> 나 버튼을 <b>꾹 누르면</b> 달려가!<br>'+(s.deadline?'시간이 끝날 때':'선생님이 마감할 때')+' 서 있는 쪽이 내 답이야.</small><button data-ox="1" class="whitehand">X 쪽으로 →</button></div>';
  if(pending||s.mine.choice!=null)return '<div class="clubfoot">'+(pending?'답을 기기에 보관했어. 다시 연결 중이야.':'제출 완료 · '+esc(s.question.options[s.mine.choice]))+'</div>';
  if(s.question.quiz)return '<div class="clubfoot quizchoices">'+s.question.options.map((o,i)=>'<button data-option="'+i+'">'+['①','②','③','④'][i]+' '+esc(o)+'</button>').join('')+'</div>';
  return '<div class="clubfoot handbar"><button data-hand="0" class="bluehand"><b>왼손 청기</b> · 유리해</button><div><small data-picked></small><button class="gold" data-submit>깃발 제출</button></div><button data-hand="1" class="whitehand"><b>오른손 백기</b> · 불리해</button></div>';
@@ -126,6 +130,10 @@ function tick(){
 }
 export function bindClub(s,{pending=null,submit,next,clock}){
  hooks={submit,next,clock};fullSince=0;if(!ticker)ticker=setInterval(tick,250);
+ // 효과음(소리를 켠 기기만): 새 문제 휘슬, 정답 공개
+ const mark=s.code+':'+s.index+':'+s.phase;
+ if(cueMark&&cueMark!==mark&&!s.practice){if(s.phase==='open')cue('whistle');else if(s.phase==='reveal')cue(s.teacher?'burst':s.mine?.choice===s.correct?'perfect':'launch')}
+ cueMark=mark;
  const root=document.querySelector('.club');if(!root)return;refreshClub(s,pending);const list=root.querySelector('.seats');
  if(s.mine&&!s.teacher)for(const pose of ['neutral',...poses])new Image().src=animalSprite(s.mine.animal,pose);
 watch?.disconnect();watch=new ResizeObserver(()=>layout(list));watch.observe(list);
@@ -156,7 +164,7 @@ document.addEventListener('keydown',e=>{
  const root=document.querySelector('.club'),s=root?.clubState;
  if(!s||s.teacher||s.phase!=='open')return;
  const pop=root.querySelector('.qpop-card:not([hidden]) button');if(pop){if(e.key==='Enter'){e.preventDefault();pop.click()}return}
- if(s.question.ox){const dir=runKeys[e.key];if(dir){e.preventDefault();run(dir)}return}
+ if(s.question.ox){if(runKeys[e.key]){e.preventDefault();held.add(e.key);steer()}return}
  if(s.mine?.choice!=null||root.clubPending)return;
  const i=Number(e.key)-1;
  const b=s.question.quiz?(Number.isInteger(i)&&i>=0?root.querySelector('[data-option="'+i+'"]'):null):
