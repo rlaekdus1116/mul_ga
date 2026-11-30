@@ -158,3 +158,6 @@ h1,h2,h3{word-break:keep-all}
 .rally-game .qpop-card button{padding:12px 22px;font-size:clamp(17px,2vw,22px)}
 .match-bar h1,.live-score{white-space:nowrap}
 @media(max-width:740px){.match-expand{padding:6px 8px;font-size:13px;margin-left:4px}.match-bar{padding-inline:10px}.round-cap{display:block;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* 줄다리기: 콩주머니 없는 자세로, 줄을 잡고 뒤로 버티듯 기울인다. */
+.tug-team.side-0 .athlete{transform:none;animation-name:tug-lean-0}.tug-team.side-1 .athlete{animation-name:tug-lean-1}
+@keyframes tug-lean-0{from{rotate:-9deg}to{rotate:-16deg}}@keyframes tug-lean-1{from{rotate:9deg}to{rotate:16deg}}

@@ -1,6 +1,6 @@
-import {animalSprite} from './animals.js?v=mx2nczdu';
-import {fieldRecords,fieldResult} from './field.js?v=mx2nczdu';
-import {cue,enterStadium} from './stadium-sound.js?v=mx2nczdu';
+import {animalSprite} from './animals.js?v=mx2neers';
+import {fieldRecords,fieldResult} from './field.js?v=mx2neers';
+import {cue,enterStadium} from './stadium-sound.js?v=mx2neers';
 
 const names=['청팀','홍팀'],colors=['blue','red'];
 let focus=false; // 운동장 전체화면 상태(종목을 바꿔도 유지)
@@ -90,11 +90,11 @@ export function createRally(host,respond){
   const data=simple?{x:0,y:0,power:.35}:{x:holding.x,y:holding.y,power:power()};
   resetAim();locked=true;cue('launch');respond('throw',data);
  }
- function roster(s,i){
+ function roster(s,i,pose='pitch'){
   const actors=s.people.filter(p=>(p.team??p.seat%2)===i);
   if(!actors.length)return '';
   const featured=s.solo?actors:actors.slice(0,6);
-  return featured.map(p=>'<img class="athlete" data-seat="'+Number(p.seat)+'" draggable="false" src="'+animalSprite(p.animal,'pitch')+'" alt="">').join('')+(featured.length<actors.length?'<b>+'+(actors.length-featured.length)+'</b>':'');
+  return featured.map(p=>'<img class="athlete" data-seat="'+Number(p.seat)+'" draggable="false" src="'+animalSprite(p.animal,pose)+'" alt="">').join('')+(featured.length<actors.length?'<b>+'+(actors.length-featured.length)+'</b>':'');
  }
  function targetState(i){
   const f=state.festival,t=f.teams[i],amount=t.hits;
@@ -155,7 +155,7 @@ export function createRally(host,respond){
   const throwing=!s.solo&&canAim();root.classList.toggle('can-throw',throwing);holdBtn.hidden=!throwing;
   stage.querySelector('.lanes').hidden=tug;stage.querySelector('.tug-scene').hidden=!tug;
   if(tug){
-   for(let i=0;i<2;i++)fill(stage.querySelector('.tug-team.side-'+i),roster(s,i));
+   for(let i=0;i<2;i++)fill(stage.querySelector('.tug-team.side-'+i),roster(s,i,'cheer'));
    stage.querySelector('.tug-rope').style.transform='translateX('+(-f.rope*.3)+'%)';
    if(changed&&!first&&f.phase==='reveal'){cue(f.pull?'hit':'whistle');if(f.pull)later(()=>heave(f.pull>0?0:1),150)}
   }
