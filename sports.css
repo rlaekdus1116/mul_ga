@@ -161,3 +161,5 @@ html *{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-se
 .playing .flash{padding:6px 14px;gap:3px;max-height:22vh;overflow:auto}.playing .flash i,.playing .flash div b{font-size:13px}
 .bigcount{font-size:clamp(90px,26vh,340px)!important}
 @media(max-height:620px){.playing .clubhead b{font-size:15px}.playing .flash strong{display:none}.qpop-card{padding:14px 18px}.qpop-card p{font-size:clamp(20px,5.2vh,34px);margin-bottom:12px}}
+/* 문제 팝업은 달리는 캐릭터(z-index가 위치값)보다 항상 위에 뜬다. */
+.clubstage .qpop{z-index:300}
