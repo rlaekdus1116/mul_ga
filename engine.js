@@ -1,6 +1,6 @@
-import {festivalChange,festivalView,teamOf} from './festival.js?v=mx2p7vqr';
-import {animals,animalId} from './animals.js?v=mx2p7vqr';
-import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=mx2p7vqr';
+import {festivalChange,festivalView,teamOf} from './festival.js?v=mx2peqpj';
+import {animals,animalId} from './animals.js?v=mx2peqpj';
+import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=mx2peqpj';
 export class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const deny=()=>{throw new GameError("입장 정보를 확인해 줘.",403)};
 function cleanName(room,raw,self){

@@ -148,3 +148,16 @@ html *{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-se
 .flash div{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.flash div b{flex:0 0 auto;font-size:15px;color:#7a3b12;min-width:8.5em}
 .flash span{display:flex;gap:5px;flex-wrap:wrap}.flash i{font-style:normal;background:#fff;border:2px solid #e3c877;border-radius:999px;padding:2px 10px;font-size:15px}
 .flash i.rank{background:#21685d;color:#fff;border-color:#17463e}.flash i.fire{background:#ffe1d6;border-color:#e5533d;color:#8f2f29}
+/* v15 학생 화면은 경기 중에 화면 한 장에 딱 맞춘다(스크롤 없음). 갤럭시 탭처럼 높이가 낮은 화면 기준. */
+.playing{overflow:hidden}
+.playing .club{position:fixed;inset:0;z-index:100;border:0;border-radius:0;width:100vw;height:100dvh}
+.playing .clubstage{flex:1;min-height:0;height:auto}
+.playing .clubhead{padding:6px 14px}.playing .clubhead [data-expand]{display:none}
+.playing .clubq{padding:8px 16px}.playing .clubq p{font-size:clamp(18px,3.2vh + .6vw,30px);margin:0}
+.playing .clubfoot{padding:8px 14px}
+.playing .handbar>button,.playing .oxbar button{min-height:clamp(52px,11vh,84px);font-size:clamp(17px,2.2vw,24px)}
+.playing .handbar .gold{min-height:clamp(44px,9vh,70px);font-size:clamp(17px,2.2vw,24px);padding-inline:26px}
+.playing .clubreason{padding:6px 16px;font-size:clamp(14px,2.4vh,18px)}
+.playing .flash{padding:6px 14px;gap:3px;max-height:22vh;overflow:auto}.playing .flash i,.playing .flash div b{font-size:13px}
+.bigcount{font-size:clamp(90px,26vh,340px)!important}
+@media(max-height:620px){.playing .clubhead b{font-size:15px}.playing .flash strong{display:none}.qpop-card{padding:14px 18px}.qpop-card p{font-size:clamp(20px,5.2vh,34px);margin-bottom:12px}}

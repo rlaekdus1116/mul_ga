@@ -175,3 +175,22 @@ h1,h2,h3{word-break:keep-all}
 .lean-0 .tug-team.side-1 .athlete{animation-name:tug-drag-1}.lean-1 .tug-team.side-0 .athlete{animation-name:tug-drag-0}
 @keyframes tug-drag-1{from{rotate:-14deg}to{rotate:-22deg}}@keyframes tug-drag-0{from{rotate:14deg}to{rotate:22deg}}
 @media(prefers-reduced-motion:reduce){.tug-scene.heaving .tug-rope{animation:none}.tug-meter i{transition:none}}
+/* v15 학생 팀 경기도 화면 한 장에 맞춘다. */
+.in-rally:has(.rally-game:not(.teacher-match):not(.solo-match):not([hidden])){overflow:hidden}
+.rally-game:not(.teacher-match):not(.solo-match){position:fixed;inset:0;z-index:100;border:0;border-radius:0;width:100vw;height:100dvh;min-height:0}
+.rally-game:not(.teacher-match):not(.solo-match) .match-expand{display:none}
+.rally-game:not(.teacher-match):not(.solo-match) .stadium-scene{min-height:0}
+.rally-game:not(.teacher-match):not(.solo-match) .match-bar{min-height:0;padding:6px 14px}
+.rally-game:not(.teacher-match):not(.solo-match) .match-bar h1{font-size:clamp(18px,3.6vh,30px)}
+.rally-game:not(.teacher-match):not(.solo-match) .match-q{padding:8px 16px}
+.rally-game:not(.teacher-match):not(.solo-match) .match-q p{font-size:clamp(18px,3.2vh + .6vw,30px);margin:0}
+.rally-game:not(.teacher-match):not(.solo-match) .match-panel{padding:8px 14px;max-height:38dvh;overflow:auto}
+.rally-game:not(.teacher-match):not(.solo-match) .match-panel h2{font-size:clamp(16px,3vh,24px);margin:0 0 4px}
+.rally-game:not(.teacher-match):not(.solo-match) .solution{padding:6px 10px;margin:0 0 4px}.rally-game:not(.teacher-match):not(.solo-match) .solution p{margin:0;font-size:14px}
+.rally-game:not(.teacher-match):not(.solo-match) .answer-list button{min-height:clamp(52px,11vh,84px)}
+.rally-game:not(.teacher-match):not(.solo-match) .aim-guide{display:none}
+.rally-game:not(.teacher-match):not(.solo-match) .pitch-actions{margin:2px 0 0}
+.rally-game:not(.teacher-match):not(.solo-match) .match-standings{display:none}
+@media(max-height:620px){.hold-throw{padding:8px 20px;bottom:3%}.hold-throw small{display:none}.can-throw .throwers{display:none}.can-throw .clay-hanger{height:74%}.shout.boom{font-size:clamp(60px,22vh,220px)!important}.lane-toast{font-size:clamp(18px,5vh,40px)!important}}
+@media(max-height:620px){.rally-game.can-throw:not(.teacher-match):not(.solo-match) .solution p{display:none}.rally-game.can-throw:not(.teacher-match):not(.solo-match) .match-panel{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}.rally-game.can-throw:not(.teacher-match):not(.solo-match) .match-panel h2,.rally-game.can-throw:not(.teacher-match):not(.solo-match) .solution{margin:0}}
+@media(max-height:620px){.rally-game.can-throw:not(.teacher-match):not(.solo-match) .solution p{display:none}.rally-game.can-throw:not(.teacher-match):not(.solo-match) .match-panel{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}.rally-game.can-throw:not(.teacher-match):not(.solo-match) .match-panel h2,.rally-game.can-throw:not(.teacher-match):not(.solo-match) .solution{margin:0}.tug-meter{top:2%}}
