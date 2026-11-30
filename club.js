@@ -1,5 +1,5 @@
-import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx2neers';
-import {cue,blip} from './stadium-sound.js?v=mx2neers';
+import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx2p7vqr';
+import {cue,blip} from './stadium-sound.js?v=mx2p7vqr';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
 let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0,beeped='';
@@ -77,7 +77,7 @@ function footer(s,pending){
  if(s.teacher)return '<div class="clubfoot"><b data-tally></b><div class="clubbtns">'+(open?'<button data-mask></button>':'')+(lobby?'<small>오른쪽에서 종목을 고르고 시작하기를 눌러 줘.</small>':'<button class="gold" data-next>'+(open?'마감하고 정답 공개':s.index===s.flags-1?'OX 달리기 시작':s.index===s.length-1?'최종 결과 보기':'다음 문제')+'</button>')+'</div></div>';
  if(lobby)return '<div class="clubfoot">선생님이 시작하면 첫 번째 사연이 열려.</div>';
  if(!open)return '<div class="clubfoot"><b>내 응답 · '+esc(s.mine.choice==null?'미제출':s.question.options[s.mine.choice])+'</b>'+(s.practice?'<button class="gold" data-next>다음으로</button>':'')+'</div>';
- if(s.question.ox)return '<div class="clubfoot oxbar"><button data-ox="-1" class="bluehand">← O 쪽으로</button><small>방향키 <b>← → ↑ ↓</b> 나 버튼을 <b>꾹 누르면</b> 달려가!<br>'+(s.deadline?'시간이 끝날 때':'선생님이 마감할 때')+' 서 있는 쪽이 내 답이야.</small><button data-ox="1" class="whitehand">X 쪽으로 →</button></div>';
+ if(s.question.ox)return '<div class="clubfoot oxbar"><button data-ox="-1" class="bluehand">← O 로 달리기</button><small>버튼이나 운동장을 <b>한 번만 누르면</b> 달려가! (키보드는 방향키)<br>'+(s.deadline?'시간이 끝날 때':'선생님이 마감할 때')+' 서 있는 쪽이 내 답이야.</small><button data-ox="1" class="whitehand">X 로 달리기 →</button></div>';
  if(pending||s.mine.choice!=null)return '<div class="clubfoot">'+(pending?'답을 기기에 보관했어. 다시 연결 중이야.':'제출 완료 · '+esc(s.question.options[s.mine.choice]))+'</div>';
  if(s.question.quiz)return '<div class="clubfoot quizchoices">'+s.question.options.map((o,i)=>'<button data-option="'+i+'">'+['①','②','③','④'][i]+' '+esc(o)+'</button>').join('')+'</div>';
  return '<div class="clubfoot handbar"><button data-hand="0" class="bluehand"><b>왼손 청기</b> · 유리해</button><div><small data-picked></small><button class="gold" data-submit>깃발 제출</button></div><button data-hand="1" class="whitehand"><b>오른손 백기</b> · 불리해</button></div>';
@@ -148,8 +148,7 @@ export function bindClub(s,{pending=null,submit,next,clock}){
  if(s.mine&&!s.teacher)for(const pose of ['neutral',...poses])new Image().src=animalSprite(s.mine.animal,pose);
 watch?.disconnect();watch=new ResizeObserver(()=>layout(list));watch.observe(list);
  // 달리기 버튼은 누르고 있는 동안 달린다.
- root.onpointerdown=e=>{const b=e.target.closest('[data-ox]');if(b){e.preventDefault();b.setPointerCapture?.(e.pointerId);run(Number(b.dataset.ox))}};
- root.onpointerup=root.onpointercancel=e=>{if(e.target.closest('[data-ox]'))run(0)};
+ root.onpointerdown=e=>{const b=e.target.closest('[data-ox]');if(b){e.preventDefault();run(0,Number(b.dataset.ox)<0?24:76)}};
  root.onclick=async e=>{const b=e.target.closest('button');
  if(!b){const zone=e.target.closest('[data-zone]');if(zone)run(0,zone.dataset.zone==='0'?24:76);return}
  if(b.disabled||b.dataset.ox!=null)return;

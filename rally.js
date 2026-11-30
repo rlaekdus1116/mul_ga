@@ -1,6 +1,6 @@
-import {animalSprite} from './animals.js?v=mx2neers';
-import {fieldRecords,fieldResult} from './field.js?v=mx2neers';
-import {cue,enterStadium} from './stadium-sound.js?v=mx2neers';
+import {animalSprite} from './animals.js?v=mx2p7vqr';
+import {fieldRecords,fieldResult} from './field.js?v=mx2p7vqr';
+import {cue,enterStadium} from './stadium-sound.js?v=mx2p7vqr';
 
 const names=['청팀','홍팀'],colors=['blue','red'];
 let focus=false; // 운동장 전체화면 상태(종목을 바꿔도 유지)
@@ -50,7 +50,7 @@ function podium(s){
 }
 
 export function createRally(host,respond){
- host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="match-scores"></div><button type="button" class="match-expand" data-act="expand">운동장 전체화면</button></header><div class="round-meter" aria-hidden="true"></div><div class="clubq match-q" hidden><b></b><p></p></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="power-meter" aria-hidden="true"><span class="sweet-zone"></span><i></i><b>힘</b></div><button type="button" class="hold-throw" hidden><b>꾹 눌러서 힘 모으기</b><small>노란 칸에서 손을 떼면 정중앙!</small></button><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
+ host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="match-scores"></div><button type="button" class="match-expand" data-act="expand">운동장 전체화면</button></header><div class="round-meter" aria-hidden="true"></div><div class="clubq match-q" hidden><b></b><p></p></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><div class="tug-meter" aria-hidden="true"><b>청팀</b><span><i></i></span><b>홍팀</b></div><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="power-meter" aria-hidden="true"><span class="sweet-zone"></span><i></i><b>힘</b></div><button type="button" class="hold-throw" hidden><b>꾹 눌러서 힘 모으기</b><small>노란 칸에서 손을 떼면 정중앙!</small></button><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
  const root=host.firstElementChild,panel=root.querySelector('.match-panel'),stage=root.querySelector('.stadium-scene'),fx=stage.querySelector('.fx-layer'),holdBtn=stage.querySelector('.hold-throw'),pod=root.nextElementSibling;
  const lanes=[...stage.querySelectorAll('.stadium-lane')],targets=lanes.map(l=>l.querySelector('.aim-target'));
  const seen=new Set(),bursts=[null,null],burstTimers=[0,0];
@@ -108,7 +108,7 @@ export function createRally(host,respond){
  function heave(team){
   const sr=stage.getBoundingClientRect(),side=stage.querySelector('.tug-team.side-'+team);if(!sr.width||!side)return;
   for(const a of side.querySelectorAll('.athlete'))animate(a,[{translate:'0 0',rotate:'0deg'},{translate:(team?18:-18)+'px 0',rotate:(team?-10:10)+'deg',offset:.3},{translate:(team?8:-8)+'px 0',rotate:(team?-5:5)+'deg',offset:.6},{translate:'0 0',rotate:'0deg'}],{duration:900,iterations:2});
-  shout('영차! '+names[team],sr.width*(team?.72:.28),sr.height*.3,'side-'+team);shake(false);
+  shout(names[team]+' 쪽으로 쭉!',sr.width*(team?.72:.28),sr.height*.3,'side-'+team);shake(false);
   const r=side.getBoundingClientRect(),count=compactMotion()?0:14;
   for(let j=0;j<count;j++){const bit=document.createElement('i');bit.className='impact-bit dust';bit.style.left=(r.left-sr.left+Math.random()*r.width)+'px';bit.style.top=(r.bottom-sr.top-6)+'px';fx.append(bit);animate(bit,[{transform:'translate(0,0) scale(1)',opacity:.8},{transform:'translate('+((team?-1:1)*(20+Math.random()*50))+'px,'+(-10-Math.random()*26)+'px) scale(2.4)',opacity:0}],{duration:700+Math.random()*400},true)}
  }
@@ -156,8 +156,13 @@ export function createRally(host,respond){
   stage.querySelector('.lanes').hidden=tug;stage.querySelector('.tug-scene').hidden=!tug;
   if(tug){
    for(let i=0;i<2;i++)fill(stage.querySelector('.tug-team.side-'+i),roster(s,i,'cheer'));
-   stage.querySelector('.tug-rope').style.transform='translateX('+(-f.rope*.3)+'%)';
-   if(changed&&!first&&f.phase==='reveal'){cue(f.pull?'hit':'whistle');if(f.pull)later(()=>heave(f.pull>0?0:1),150)}
+   // 정답 공개: 먼저 양 팀이 '영차영차' 버티는 장면을 보여 주고, 그 뒤에 줄이 이긴 쪽으로 쭉 끌려간다.
+   const setRope=()=>{stage.querySelector('.tug-rope').style.transform='translateX('+(-f.rope*.3)+'%)';stage.querySelector('.tug-meter i').style.left=(50-f.rope*.5)+'%';root.classList.toggle('lean-0',f.rope>0);root.classList.toggle('lean-1',f.rope<0)};
+   if(changed&&!first&&f.phase==='reveal'&&!compactMotion()){
+    const scene=stage.querySelector('.tug-scene'),sr=stage.getBoundingClientRect();scene.classList.add('heaving');cue('whistle');
+    for(let k=0;k<4;k++)later(()=>{if(sceneKey===key)shout(k%2?'영차!':'영차!',sr.width*(k%2?.7:.3),sr.height*(.24+.05*(k%2)),'side-'+(k%2))},k*380);
+    later(()=>{scene.classList.remove('heaving');if(sceneKey!==key)return;setRope();cue(f.pull?'hit':'whistle');if(f.pull)heave(f.pull>0?0:1);else shout('팽팽해!',sr.width*.5,sr.height*.3)},1650);
+   }else if(!stage.querySelector('.tug-scene.heaving'))setRope();
   }
   line(root.querySelector('.round-cap'),(s.solo?'혼자 한 판':s.teacher?s.label+' · '+s.code:'우리 반 대항전 · '+names[f.team])+'　/　'+(f.phase==='warmup'?'준비 운동':(f.index+1)+'라운드'));
   const board=s.solo?'<div class="live-score"><small>내 점수</small><strong>'+f.teams[0].hits+'</strong></div><div class="best-chip">최고 '+f.best+'점</div>':

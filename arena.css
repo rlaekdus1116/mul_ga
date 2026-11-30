@@ -161,3 +161,17 @@ h1,h2,h3{word-break:keep-all}
 /* 줄다리기: 콩주머니 없는 자세로, 줄을 잡고 뒤로 버티듯 기울인다. */
 .tug-team.side-0 .athlete{transform:none;animation-name:tug-lean-0}.tug-team.side-1 .athlete{animation-name:tug-lean-1}
 @keyframes tug-lean-0{from{rotate:-9deg}to{rotate:-16deg}}@keyframes tug-lean-1{from{rotate:9deg}to{rotate:16deg}}
+
+/* 줄다리기: 위쪽 줄 위치 막대, 영차영차 장면, 기운 쪽 강조 */
+.tug-meter{position:absolute;z-index:2;top:3%;left:8%;right:8%;display:flex;align-items:center;gap:10px;color:#fff;font-size:clamp(14px,1.8vw,22px);text-shadow:0 2px 0 #0006}
+.tug-meter span{position:relative;flex:1;height:clamp(16px,2.6vh,28px);border-radius:999px;border:3px solid #fff;background:linear-gradient(90deg,#2466aa 0 50%,#c8473f 50% 100%);box-shadow:0 3px 0 #0003}
+.tug-meter span:before{content:"";position:absolute;left:50%;top:-6px;bottom:-6px;width:3px;background:#fff;translate:-50% 0}
+.tug-meter i{position:absolute;top:50%;left:50%;width:clamp(26px,3.4vw,44px);aspect-ratio:1;border-radius:50%;background:#ffd447;border:4px solid #7a5a12;translate:-50% -50%;transition:left .9s cubic-bezier(.3,1.4,.5,1)}
+.tug-win{top:26%}.tug-center{top:26%}
+.tug-scene.heaving .tug-rope{animation:tug-jiggle .38s ease-in-out infinite}
+@keyframes tug-jiggle{0%,100%{margin-left:-1.6%}50%{margin-left:1.6%}}
+.tug-scene.heaving .tug-team .athlete{animation-duration:.19s}
+.lean-0 .tug-win.w0,.lean-1 .tug-win.w1{border-left-width:8px;filter:drop-shadow(0 0 8px #fff)}
+.lean-0 .tug-team.side-1 .athlete{animation-name:tug-drag-1}.lean-1 .tug-team.side-0 .athlete{animation-name:tug-drag-0}
+@keyframes tug-drag-1{from{rotate:-14deg}to{rotate:-22deg}}@keyframes tug-drag-0{from{rotate:14deg}to{rotate:22deg}}
+@media(prefers-reduced-motion:reduce){.tug-scene.heaving .tug-rope{animation:none}.tug-meter i{transition:none}}
