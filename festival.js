@@ -1,5 +1,5 @@
-import {GameError} from './engine.js?v=field26b';
-import {gradeThrow} from './throw-rules.js?v=mx661nld';
+import {GameError} from './engine.js?v=mx6s6xa1';
+import {gradeThrow} from './throw-rules.js?v=mx6s6xa1';
 const events=[
  ['운동회 간식권','작년에는 1,000원짜리 간식권으로 주먹밥을 2개 샀어. 올해 한 개가 1,000원이 됐다면 간식권으로 살 수 있는 주먹밥은?',['늘었어','줄었어','같아'],1,'같은 간식권으로 살 수 있는 주먹밥이 2개에서 1개로 줄었어.'],
  ['응원단의 예금','예금 이자는 3%, 물가 상승률은 1%였어. 1년 뒤 이 예금으로 살 수 있는 양은?',['늘었어','줄었어','그대로야'],0,'예금 잔액이 물가보다 더 빠르게 늘었어.'],
@@ -80,7 +80,8 @@ export function festivalChange(room,action,b,token,now=Date.now()){
   }
   if(b.kind==='relay'){
    // 계주: 팀 수는 choice로 받는다(2~6, 기본 4).
-   const n=Math.min(6,Math.max(2,Number.isInteger(b.choice)?b.choice:4)),roster={};
+   // 팀 수는 학생 수보다 많을 수 없다(최소 2팀). 팀마다 인원이 달라도 그대로 시작한다.
+   const people=Object.keys(room.players||{}).length,n=Math.min(6,Math.max(2,Math.min(Number.isInteger(b.choice)?b.choice:4,people))),roster={};
    bySeat(room).forEach(([t],i)=>roster[t]=i%n);
    // legs: 속도가 바뀐 시각과 팀별 속도. 시작할 땐 모두 기본 속도 1로 달린다.
    room.festival={version:2,kind:'relay',squads:n,roster,legs:[{at:now,speeds:Array(n).fill(1)}],opened:{0:now},active:true,index:0,phase:'open',goal:0};return;
@@ -162,7 +163,7 @@ function rallyView(room, player, teacher) {
 // 계주: 정답을 공개할 때마다 팀 속도를 다시 정한다.
 // 학생 점수 = 맞히면 0.5 + 0.5 × 빠르기(문제가 열리고 8초 안이면 1, 30초 뒤면 0), 틀리면 0.
 // 팀 속도 = 1 + 2 × (팀원 점수 평균). 다 같이 빨리 맞히면 ×3, 다 맞혔지만 느리면 ×2, 다 틀리면 ×1. 인원이 달라도 공평.
-const LAP_MS=30000; // 속도 1이면 한 바퀴 30초
+const LAP_MS=30000; // 속도 1이면 한 바퀴 30초. 공개 때 정한 속도는 아래 BOOST_ 값만큼씩 줄어든다.
 const QUICK_MS=8000,SLOW_MS=30000;
 const relayScore=(p,f,r)=>{
  if(p.fieldAnswers?.[r]!==relayEvents[r][3])return 0;
@@ -174,11 +175,16 @@ function relaySpeedUp(room,now){
  for(const [t,p] of Object.entries(room.players||{})){const k=squad.get(t);size[k]++;sum[k]+=relayScore(p,f,f.index)}
  (f.legs||=[]).push({at:now,round:f.index,speeds:sum.map((v,k)=>Math.round((1+2*v/Math.max(1,size[k]))*100)/100)});
 }
-// 달린 바퀴 수: 속도가 바뀐 구간마다 (속도 × 시간)을 더한다. 화면도 같은 식으로 매 순간 계산한다.
+// 빨라진 속도는 계속 가지 않는다: 4초마다 ×0.5씩 줄어 ×1(기본)로 돌아온다. ×3이면 3 → 2.5 → 2 → 1.5 → 1(16초).
+const BOOST_STEP_MS=4000,BOOST_DROP=.5;
+const speedAt=(s,ms)=>Math.max(1,s-BOOST_DROP*Math.floor(Math.max(0,ms)/BOOST_STEP_MS));
+function legDistance(s,from,to,at){let d=0,t=from;while(t<to){const j=Math.floor((t-at)/BOOST_STEP_MS),v=Math.max(1,s-BOOST_DROP*j);if(v<=1){d+=to-t;break}const end=Math.min(to,at+(j+1)*BOOST_STEP_MS);d+=v*(end-t);t=end}return d}
+// 달린 바퀴 수: 속도가 바뀐 구간마다 (속도 × 시간)을 더한다. 화면(web/relay.js)도 같은 식으로 매 순간 계산한다.
 export function relayLaps(legs,k,t){
- let d=0;for(let i=0;i<legs.length;i++){const a=legs[i].at,b=Math.min(t,legs[i+1]?.at??t);if(b>a)d+=legs[i].speeds[k]*(b-a)}
+ let d=0;for(let i=0;i<legs.length;i++){const a=legs[i].at,b=Math.min(t,legs[i+1]?.at??t);if(b>a)d+=legDistance(legs[i].speeds[k],a,b,a)}
  return d/LAP_MS;
 }
+export const relaySpeedNow=(legs,k,t)=>{const l=[...legs].reverse().find(x=>x.at<=t)||legs[0];return l?speedAt(l.speeds[k],t-l.at):1};
 function relayView(room,player,teacher){
  const f=room.festival,len=relayEvents.length,[title,text,options,correct,why]=relayEvents[f.index];
  const open=f.phase==='open',end=f.phase==='end',last=open?f.index-1:f.index,squad=squadsOf(room),list=bySeat(room);
@@ -217,7 +223,7 @@ function relayView(room,player,teacher){
   awards={mvp,fast:fast?{name:fast.name,team:fast.team,sec:fast.avg}:null,chain:chain?{name:chain.name,team:chain.team,streak:chain.best}:null,cheer:loud||null};
  }
  const me=player&&list.find(([,p])=>p===player),mine=me?squad.get(me[0]):null;
- return {version:2,kind:'relay',active:f.active,phase:f.phase,index:f.index,length:len,squads:f.squads,teams,legs,endAt:f.endAt??null,lapMs:LAP_MS,submitted,title,text,options,
+ return {version:2,kind:'relay',active:f.active,phase:f.phase,index:f.index,length:len,squads:f.squads,teams,legs,endAt:f.endAt??null,lapMs:LAP_MS,boost:{step:BOOST_STEP_MS,drop:BOOST_DROP},submitted,title,text,options,
   ...(!open?{correct,why}:{}),streaks:streaks.sort((a,b)=>b.streak-a.streak).slice(0,8),quick:quick.sort((a,b)=>a.sec-b.sec).slice(0,3),awards,
   ...(player?{team:mine,mates:crew[mine]?.map(p=>p.name)||[],cheered:!!player.fieldCheers?.[f.index],choice:player.fieldAnswers?.[f.index]??null,...(end?{personal:records.find(r=>r.name===player.name)}:{})}:{}),
   ...(end&&teacher?{records}:{}),...(teacher&&room.fieldPast?.length?{past:room.fieldPast}:{})};

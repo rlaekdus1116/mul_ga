@@ -1,6 +1,6 @@
-import {configureCamera,stopCamera} from './flag-camera.js?v=field26b';
-import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx661nld';
-import {cue,blip} from './stadium-sound.js?v=mx661nld';
+import {configureCamera,stopCamera} from './flag-camera.js?v=mx6s6xa1';
+import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx6s6xa1';
+import {cue,blip} from './stadium-sound.js?v=mx6s6xa1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
 let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0,beeped='';
@@ -91,6 +91,16 @@ function popup(s){
  return '<div class="qpop"><div class="qpop-card" data-step="role"><small>'+esc(label)+'</small><p class="qpop-role">당신은<br><strong>'+esc(role)+'</strong>입니다.</p><button class="gold" data-qnext>상황 보기 →</button></div>'+
   '<div class="qpop-card" data-step="case" hidden><small>'+esc(label)+' · '+esc(role)+'</small><p>'+esc(q.text)+'</p>'+go+'</div></div>';
 }
+// 역할이 있는 라운드: 문제 띠에 '나는 ○○' 을 크게, 라운드가 열리면 역할 카드가 3초쯤 떴다가 저절로 사라진다(눌러서 닫지 않아도 돼서 카메라 손들기를 막지 않는다).
+let splashKey='';
+function roleParts(who){const [label,...rest]=String(who||'').split(' · '),role=rest.join(' · ');return /^나는 /.test(role)?{label,role:role.replace(/^나는 /,'')}:null}
+function roleLine(who){const r=roleParts(who);return r?'<div class="clubrole"><small>'+esc(r.label)+'</small><strong>나는 '+esc(r.role)+'</strong></div>':'<b>'+esc(who)+'</b>'}
+function roleSplash(s){
+ const r=s.question&&!s.question.quiz&&s.phase==='open'&&roleParts(s.question.who),k=s.code+'/'+s.index;
+ if(!r||splashKey===k)return '';
+ splashKey=k;
+ return '<div class="rolesplash" aria-hidden="true"><div><small>'+esc(r.label)+'</small><p>당신은</p><strong>'+esc(r.role)+'</strong><p>입니다</p></div></div>';
+}
 // 정답 공개 뒤 속보: 이번 문제 정답자, 맞힌 개수 순위(교사 화면, 학생은 순위 공개를 켰을 때만), 연속 정답.
 function flash(s){
  const right=s.people.filter(p=>p.right),streak=s.people.filter(p=>p.streak>1).sort((a,b)=>b.streak-a.streak).slice(0,5),top=(s.results||[]).filter(r=>r.correct>0&&r.rank<=3).slice(0,5);
@@ -102,8 +112,8 @@ function flash(s){
 export function clubCard(s,pending){
  if(key!==s.code+'/'+s.index){draft=null;key=s.code+'/'+s.index}
  const flag=!s.question?.quiz;return '<section class="club'+(flag?' flag-stadium':'')+'"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span class="timer" data-timer hidden></span><span data-count></span>'+(flag&&!s.teacher?'<button data-camera-setup>카메라 켜기</button>':'')+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
- (s.question?'<div class="clubq"><b>'+esc(s.question.who)+'</b><p>'+esc(s.question.text)+'</p>'+'<i class="timebar" data-timebar hidden></i></div>':'')+
- '<div class="clubstage"><div class="seats"></div><b class="bigcount" data-big hidden></b>'+(s.question?.quiz&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?popup(s):'')+'</div>'+footer(s,pending)+
+ (s.question?'<div class="clubq">'+roleLine(s.question.who)+'<p>'+esc(s.question.text)+'</p>'+'<i class="timebar" data-timebar hidden></i></div>':'')+
+ '<div class="clubstage"><div class="seats"></div><b class="bigcount" data-big hidden></b>'+roleSplash(s)+(s.question?.quiz&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?popup(s):'')+'</div>'+footer(s,pending)+
  (s.phase==='reveal'&&s.correct!=null?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>'+flash(s):'')+'</section>';
 }
 function layout(list){

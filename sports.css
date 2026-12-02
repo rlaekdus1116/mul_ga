@@ -180,3 +180,13 @@ body:not(.ox-names) .oxrun .runner:not(.myself) .nametag{display:none}
 .oxrun .runner.miss .figurine img{filter:none;opacity:1}
 dialog:has(.hardbig){max-height:94vh;overflow:auto;width:min(860px,94vw)}
 .hardbig h2{font-size:clamp(22px,3vw,36px)}.hardbig li{font-size:clamp(18px,2.2vw,26px);padding:8px 14px}.hardbig .why{font-size:clamp(16px,1.9vw,22px)}
+/* 역할 표시: 문제 띠의 '나는 ○○' 과 라운드 시작 때 저절로 사라지는 역할 카드 */
+.clubrole{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 10px}
+.clubrole small{font-size:clamp(13px,1.6vw,16px);opacity:.75}
+.clubrole strong{display:inline-block;background:#ffd447;color:#2b2a14;border:2px solid #b8901a;border-radius:999px;padding:2px 14px;font-size:clamp(18px,2.8vw,30px)}
+.rolesplash{position:absolute;inset:0;z-index:250;display:grid;place-items:center;pointer-events:none;animation:role-splash 3.4s ease forwards}
+.rolesplash>div{background:#fff8dff2;color:#254338;border:4px solid #e0b75a;border-radius:24px;padding:clamp(14px,3vh,28px) clamp(22px,4vw,48px);text-align:center;box-shadow:0 10px 0 #5e49314a,0 0 0 9999px #183c3655}
+.rolesplash small{font-size:clamp(14px,1.8vw,18px);opacity:.75}.rolesplash p{margin:4px 0;font-size:clamp(18px,2.6vw,28px)}
+.rolesplash strong{display:block;font-size:clamp(30px,5.4vw,64px);line-height:1.2;color:#c2352a;word-break:keep-all}
+@keyframes role-splash{0%{opacity:0;scale:.6}10%{opacity:1;scale:1.05}16%{scale:1}82%{opacity:1;scale:1}100%{opacity:0;scale:.96;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.rolesplash{animation:role-splash-still 3.4s step-end forwards}@keyframes role-splash-still{0%{opacity:1}100%{opacity:0;visibility:hidden}}}
