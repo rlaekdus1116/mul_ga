@@ -1,5 +1,5 @@
-import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx65hrx9';
-import {cue,blip} from './stadium-sound.js?v=mx65hrx9';
+import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx65qyor';
+import {cue,blip} from './stadium-sound.js?v=mx65qyor';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
 let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0,beeped='';

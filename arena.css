@@ -270,3 +270,9 @@ h1,h2,h3{word-break:keep-all}
 .squadpick small{flex-basis:100%;color:#566444}
 @media(max-height:620px){.relay-flash strong{display:none}.relay-game .relay-mates{display:none}}
 @media(prefers-reduced-motion:reduce){.relay-runner img,.relay-runner:after{animation:none!important}}
+.relay-game .relay-sound{margin-left:auto}.relay-game .relay-mine:not([hidden])+.relay-sound{margin-left:10px}.relay-game .relay-sound+.match-expand{margin-left:8px}
+.relay-sound.muted{background:#ffd447;color:#2b2a14}
+.relay-flash i.quick{border-color:#ffb800;background:#fff8d6}
+.relay-awards{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 12px;border-radius:14px;background:#fff3c4;border:3px solid #ffd447}
+.relay-awards div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.relay-awards b{color:#7a3b12}
+.relay-awards i{font-style:normal;background:#fff;border:2px solid var(--c);border-radius:999px;padding:1px 10px;font-size:clamp(14px,1.8vw,19px)}.relay-awards small{color:#566444}
