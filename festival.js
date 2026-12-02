@@ -1,4 +1,4 @@
-import {GameError} from './engine.js?v=mx661nld';
+import {GameError} from './engine.js?v=field26b';
 import {gradeThrow} from './throw-rules.js?v=mx661nld';
 const events=[
  ['운동회 간식권','작년에는 1,000원짜리 간식권으로 주먹밥을 2개 샀어. 올해 한 개가 1,000원이 됐다면 간식권으로 살 수 있는 주먹밥은?',['늘었어','줄었어','같아'],1,'같은 간식권으로 살 수 있는 주먹밥이 2개에서 1개로 줄었어.'],

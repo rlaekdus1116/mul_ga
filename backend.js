@@ -1,7 +1,7 @@
 // GitHub Pages(서버 없는) 배포용 연결. scripts/pages.mjs가 이 파일을 site/backend.js로 복사한다.
 // 수업방은 Firebase Realtime Database의 rooms/mulga_<반 코드> 아래에 저장된다.
-import {GameError,mutate,view} from './engine.js?v=mx661nld';
-import {practice} from './questions.js?v=mx661nld';
+import {GameError,mutate,view} from './engine.js?v=field26b';
+import {practice,exchangePractice} from './questions.js?v=field26b';
 
 export const FIREBASE_CONFIG={
  apiKey:"AIzaSyDiehLZ1aKv8E3N_pD4bNmw0zgMexau99U",
@@ -52,13 +52,14 @@ async function tokenHash(raw){const digest=await crypto.subtle.digest('SHA-256',
 
 export async function call(path,b,auth){
  if(path==='practice')return practice;
+ if(path==='practiceExchange')return exchangePractice;
  if(!/^[a-zA-Z0-9-]{32,80}$/.test(auth||''))throw fail('수업방 접근 키를 확인해 줘.',403);
  const token=await tokenHash(auth),f=await firebase();
  const run=(code,update)=>f.d.runTransaction(f.d.ref(f.db,ROOT+code),update,{applyLocally:false}).catch(()=>{throw fail('Firebase에 저장하지 못했어. 인터넷 연결과 데이터베이스 규칙(rooms)을 확인해 줘.',502)});
  if(path==='create'){
   for(let n=0;n<10;n++){
    const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
-   const room={code,label:String(b?.label||'우리 반').trim().slice(0,35)||'우리 반',owner:token,phase:'lobby',index:-1,show:false,start:0,storage:'Firebase'};
+   const room={code,topic:b?.topic==='exchange'?'exchange':'price',label:String(b?.label||'우리 반').trim().slice(0,35)||'우리 반',owner:token,phase:'lobby',index:-1,show:false,start:0,storage:'Firebase'};
    const r=await run(code,cur=>cur===null?room:undefined);
    if(r.committed)return view(tidy(r.snapshot.val()),token,clock());
   }

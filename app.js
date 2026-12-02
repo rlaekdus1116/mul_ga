@@ -1,12 +1,13 @@
-import {call,pages,clock} from './backend.js?v=mx661nld';
+import {stopCamera} from './flag-camera.js?v=field26b';
+import {call,pages,clock} from './backend.js?v=field26b';
 import {createRally} from './rally.js?v=mx661nld';
 import {createRelay} from './relay.js?v=mx661nld';
 import {soloRace} from './solo.js?v=mx661nld';
 import {stadiumSound} from './stadium-sound.js?v=mx661nld';
-import {studentEntry,teacherBanner} from './entry.js?v=mx661nld';
+import {studentEntry,teacherBanner} from './entry.js?v=field26b';
 import {fieldCard,fieldRecords} from './field.js?v=mx661nld';
 import {animals,animalId,animalSprite} from './animals.js?v=mx661nld';
-import {clubCard,bindClub,refreshClub,leaveClub} from './club.js?v=mx661nld';
+import {clubCard,bindClub,refreshClub,leaveClub} from './club.js?v=field26b';
 const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dialog');
 const icons={flag:'<path d="M5 21V3m0 2c5-5 9 4 15-1v11c-6 5-10-4-15 0"/>',sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8c2.5 2 2.5 6 0 8m3-11c4 4 4 10 0 14"/>',mute:'<path d="M3 9h4l5-4v14l-5-4H3zM17 9l5 6m0-6l-5 6"/>',full:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',teacher:'<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M12 16v5m-4 0h8M7 11l3-3 3 2 4-4"/>',book:'<path d="M3 4c3-1 6-1 9 2 3-3 6-3 9-2v14c-3-1-6-1-9 2-3-3-6-3-9-2zM12 6v14"/>',pad:'<path d="M7 7h10c3 0 5 8 4 10-1 3-4 1-6-2H9c-2 3-5 5-6 2-1-2 1-10 4-10zM8 9v5m-2.5-2.5h5m5-1h.1m2 2h.1"/>',ticket:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 8v2m0 3v2"/>',play:'<path d="m8 4 12 8-12 8z"/>',check:'<path d="m4 12 5 5L20 6"/>',clip:'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="m8 13 3 3 5-6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-8 16-8 16 0"/>',qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-6v-2"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10m-9 11v-7h4v7"/>',cup:'<path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3c0 5 1 7 5 7m9-7h4c0 5-1 7-5 7m-4 3v5m-5 1h10"/>'};
 function ic(k){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(icons[k]||'')+'</svg>'}
@@ -91,13 +92,15 @@ function home(){
   $('.selected-player').src=animalSprite(id,'cheer');
  };
  $('#join').onsubmit=async e=>{e.preventDefault();const code=$('#code').value,name=$('#name').value.trim();if(!name)return toast('이름을 입력해 줘.');await task(async()=>{const stored=get('p'+code),id=stored?.token||key();put('p'+code,{token:id,name});let data=await api(code+'/join',{name,animal:preferredAnimal()},id);put('p'+code,{token:id,name:data.mine.name});launch(data,id,'student')},$('#enter'))};
- $('#practice').onclick=()=>task(startPractice,$('#practice'));
+ $('#practice').onclick=()=>task(()=>startPractice(),$('#practice'));
+ $('#practiceFX').onclick=()=>task(()=>startPractice('exchange'),$('#practiceFX'));
 }
 async function task(fn,btn){if(busy)return;busy=true;epoch++;if(btn)btn.disabled=true;try{await fn()}catch(e){if(dlg.open){let a=$('.modal-error');if(!a){a=document.createElement('p');a.className='modal-error';$('#modal').append(a)}a.textContent=e.message}else toast(e.message)}finally{busy=false;if(btn)btn.disabled=false;if(mode==='live'&&role==='student'&&(get('pending'+room)||get('fieldPending'+room)||get('throwPending'+room)))renderLive()}}
 function teacherList(){
+ stopCamera();
  leaveRally();document.body.classList.remove('playing');mode='teacherList';nav();const history=get('history',[]),f=get('firebase',null);
- app.innerHTML='<section class="teacher-desk">' +teacherBanner()+ '<div class="desk-layout"><section class="panel counter-card"><div class="paper-heading"><span class="paper-icon">'+ic('ticket')+'</span><h2>새 수업방</h2></div><form id="createform" class="mainaction">'+field('label','수업 이름','예) 3학년 2반 · 물가','required maxlength="35"')+primary('create','수업방 만들기','flag')+'</form>'+(pages.settings?'<details><summary>저장소 설정 · '+(f?'Firebase':'기본 서버')+'</summary><div class="setting"><p>설정은 새로 만드는 수업방에 적용돼. 기존 기록은 수업을 만든 저장소에서 계속 열 수 있어.</p><button class="small" id="fbconfig">Firebase 연결 설정</button></div></details>':'')+'</section><section class="panel ledger"><div class="paper-heading"><span class="paper-icon">'+ic('book')+'</span><h2>수업 기록부</h2><span class="room-count">'+history.length+'개</span></div><div class="roomlist">'+(history.length?history.map(r=>'<div class="roomrow"><div><b>'+esc(r.label)+'</b><div class="muted">'+esc(r.date)+' · '+esc(r.code)+'</div></div><button data-room="'+esc(r.code)+'" class="small">열기</button></div>').join(''):'<p class="empty">아직 개설한 수업이 없어.</p>')+'</div><div class="hr"></div>'+small('recover',ic('ticket')+' 교사용 키로 수업 열기')+'</section></div></section>';
- $('#createform').onsubmit=e=>{e.preventDefault();task(async()=>{let id=key();let d=await api('create',{label:$('#label').value.trim(),firebase:get('firebase')},id);remember(d,id);launch(d,id,'teacher')},$('#create'))};
+ app.innerHTML='<section class="teacher-desk">' +teacherBanner()+ '<div class="desk-layout"><section class="panel counter-card"><div class="paper-heading"><span class="paper-icon">'+ic('ticket')+'</span><h2>새 수업방</h2></div><form id="createform" class="mainaction">'+field('label','수업 이름','예) 3학년 2반 · 물가','required maxlength="35"')+'<label class="field">청기백기 주제<select id="flagTopic"><option value="price">물가 · 누구에게 유리할까?</option><option value="exchange">환율 · 누구에게 유리할까?</option></select></label>'+primary('create','수업방 만들기','flag')+'</form>'+(pages.settings?'<details><summary>저장소 설정 · '+(f?'Firebase':'기본 서버')+'</summary><div class="setting"><p>설정은 새로 만드는 수업방에 적용돼. 기존 기록은 수업을 만든 저장소에서 계속 열 수 있어.</p><button class="small" id="fbconfig">Firebase 연결 설정</button></div></details>':'')+'</section><section class="panel ledger"><div class="paper-heading"><span class="paper-icon">'+ic('book')+'</span><h2>수업 기록부</h2><span class="room-count">'+history.length+'개</span></div><div class="roomlist">'+(history.length?history.map(r=>'<div class="roomrow"><div><b>'+esc(r.label)+'</b><div class="muted">'+esc(r.date)+' · '+esc(r.code)+'</div></div><button data-room="'+esc(r.code)+'" class="small">열기</button></div>').join(''):'<p class="empty">아직 개설한 수업이 없어.</p>')+'</div><div class="hr"></div>'+small('recover',ic('ticket')+' 교사용 키로 수업 열기')+'</section></div></section>';
+ $('#createform').onsubmit=e=>{e.preventDefault();task(async()=>{let id=key();let d=await api('create',{label:$('#label').value.trim(),topic:$('#flagTopic').value,firebase:get('firebase')},id);remember(d,id);launch(d,id,'teacher')},$('#create'))};
  document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>go('?teacher='+b.dataset.room));if($('#fbconfig'))$('#fbconfig').onclick=openFirebase;
  $('#recover').onclick=()=>{modal('<h2>교사용 키로 수업 열기</h2><form id="reco">'+field('rc','반 코드','숫자 6자리','required pattern="[0-9]{6}"')+field('rk','교사용 접근 키','수업방에서 보관한 키','required')+primary('restore','기록 열기')+'</form>');$('#reco').onsubmit=e=>{e.preventDefault();task(async()=>{const c=$('#rc').value.trim(),id=$('#rk').value.trim();if(!/^\d{6}$/.test(c))throw Error('반 코드 여섯 자리를 입력해 줘.');const d=await api(c+'/state',undefined,id);if(!d.teacher)throw Error('교사용 키를 확인해 줘.');remember(d,id);dlg.close();launch(d,id,'teacher')},$('#restore'))}};
 }
@@ -187,7 +190,7 @@ function renderLive(){document.body.classList.toggle('ox-names',!!state?.teacher
  if(t){
   const inFlags=!end&&s.phase!=='lobby'&&s.index<s.flags,inOx=!end&&s.phase!=='lobby'&&!inFlags,oxAll=s.length-s.flags;
   const events=[
-   {id:'flags',name:'청기백기',note:s.reach.flags+' / '+s.flags+' 라운드 진행',done:s.reach.flags>=s.flags,now:inFlags},
+   {id:'flags',name:(s.topic==='exchange'?'환율':'물가')+' 손들기 청기백기',note:s.reach.flags+' / '+s.flags+' 라운드 진행',done:s.reach.flags>=s.flags,now:inFlags},
    {id:'ox',name:'OX 달리기',note:s.reach.ox+' / '+oxAll+' 문제 진행',done:s.reach.ox>=oxAll,now:inOx},
    {id:'tug',name:'줄다리기',note:s.played.tug?'팀 경기 · 다시 할 수 있어':'팀 경기 · 아직 안 했어',team:true},
    {id:'gourd',name:'박 터뜨리기',note:s.played.gourd?'팀 경기 · 다시 할 수 있어':'팀 경기 · 아직 안 했어',team:true},
@@ -254,6 +257,7 @@ function manageStudents(){
  };
 }
 function renderFestival(s){
+ stopCamera();
  leaveClub();document.body.classList.remove('playing');
  const f=s.festival,queued=get('fieldPending'+room);
  const display=queued&&f.phase==='open'&&f.index===queued.round&&f.choice==null&&!s.teacher?{...s,festival:{...f,choice:queued.choice,pending:true}}:s;
@@ -307,10 +311,10 @@ function fieldAction(actionName,btn,choice,kind){
 function qr(code){const u=new URL(pages.student,location.href);if(code)u.searchParams.set('room',code);
  modal('<div class="qrbox"><h2>학생 입장 · 재입장 QR</h2><canvas id="qrc" aria-label="학생 입장 QR 코드"></canvas>'+(code?'<div class="bigcode">'+esc(code)+'</div><p class="note">처음 온 학생은 이름을 입력해. 튕긴 학생은 같은 기기와 브라우저로 이 QR을 다시 열면 원래 자리에서 이어져.</p>':'<p>학생 입장 화면으로 연결돼. 수업방을 열면 반 코드가 담긴 전용 QR을 볼 수 있어.</p>')+'<div class="actions">'+small('copy','학생 링크 복사')+'</div><input readonly aria-label="학생 입장 주소" id="shareurl"></div>');$('#shareurl').value=u.href;const q=new window.QRCode(-1,1);q.addData(u.href);q.make();const cv=$('#qrc'),n=q.getModuleCount(),scale=8;cv.width=cv.height=(n+8)*scale;let g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#172e23';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+4)*scale,(y+4)*scale,scale,scale);$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(u.href);$('#copy').textContent='복사했어'}catch{$('#shareurl').select()}}}
 function exportCSV(){const cols=['수업','반 코드','순위','이름','점수','정답','제출','정확도(%)','정답 평균 초','OX 정답','OX 제출',...Array.from({length:state.length},(_,k)=>k<state.flags?'깃발'+(k+1):'OX'+(k-state.flags+1))];const quote=v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';const team=state.festival?.version===2&&state.festival.phase==='end'?new Map((state.festival.records||[]).map(r=>[r.name,r])):null;if(team)cols.push('운동회 팀','팀 정답','팀 제출','정중앙','팀 기여점');const lines=[cols,...state.results.map(p=>{const row=[state.label,room,p.rank,p.name,p.score,p.correct,p.total,p.accuracy,p.ms==null?'':(p.ms/1000).toFixed(2),p.quizCorrect,p.quizTotal,...(p.marks||[]).map(m=>m||'미제출')];if(team){const r=team.get(p.name);row.push(r?(state.festival.teams?.[r.team]?.name||['청팀','홍팀'][r.team]):'',r?.correct??0,r?.total??0,r?.perfect??0,r?.hits??0)}return row})];const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.map(l=>l.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='물가마을_'+room+'_결과.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
-async function startPractice(){const qs=await api('practice');mode='practice';practice={qs,i:0,choice:null,right:0,animal:preferredAnimal(),id:key()};practiceView()}
+async function startPractice(topic){const qs=await api(topic==='exchange'?'practiceExchange':'practice');mode='practice';practice={qs,i:0,choice:null,right:0,animal:preferredAnimal(),id:key()};practiceView()}
 function practiceView(){
  const p=practice,q=p.qs[p.i];document.body.classList.toggle('playing',!!q);
- if(!q){leaveClub();app.innerHTML='<section class="panel student results-sheet"><h2>연습 완료 · '+p.qs.length+'문제 중 '+p.right+'문제 정답</h2><div class="actions">'+primary('return','수업방 입장하기')+'</div></section>';$('#return').onclick=home;return}
+ if(!q){stopCamera();leaveClub();app.innerHTML='<section class="panel student results-sheet"><h2>연습 완료 · '+p.qs.length+'문제 중 '+p.right+'문제 정답</h2><div class="actions">'+primary('return','수업방 입장하기')+'</div></section>';$('#return').onclick=home;return}
  const submitted=p.choice!=null,student={name:'연습생',animal:p.animal,submitted,choice:p.choice};
  const s={code:p.id,label:'연습',index:p.i,practice:true,phase:submitted?'reveal':'open',question:q,correct:submitted?q.correct:null,why:q.why,teacher:false,mine:student,people:[student],count:1,submitted:Number(submitted)};
  app.innerHTML='<div class="student"><div class="row between titlebar"><h1>깃발 연습 '+(p.i+1)+' / '+p.qs.length+'</h1>'+small('back','입장 화면')+'</div>'+clubCard(s)+'</div>';$('#back').onclick=home;

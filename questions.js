@@ -26,7 +26,25 @@ export const roles = [
 export const roleOf=index=>roles.find(r=>r.id===news[index].role);
 const change=(n,up,down,same)=>n>0?n+'% '+up:n<0?(-n)+'% '+down:same;
 export const priceLine=index=>'물가 '+change(news[index].p,'상승','하락','그대로');
-export function roleCard(index,role=roleOf(index)){
+const exchangeCards=[
+ ['미국 유학을 준비하는 학생','같은 1,000달러의 학비를 보낼 예정인데 원/달러 환율이 올랐어.',1,'같은 달러를 사는 데 원화가 더 많이 필요해.'],
+ ['달러로 대금을 받는 수출업자','받기로 한 2,000달러를 원화로 바꾸기 전에 원/달러 환율이 올랐어.',0,'같은 달러 매출을 더 많은 원화로 바꿀 수 있어.'],
+ ['수입 과자 가게 주인','달러로 결제하는 과자 가격은 그대로인데 원/달러 환율이 내렸어.',0,'같은 수량을 들여오는 데 드는 원화 비용이 줄어.'],
+ ['달러 빚을 갚는 기업','다음 달 5,000달러를 갚아야 하는데 원/달러 환율이 올랐어.',1,'같은 달러 빚을 갚으려면 더 많은 원화를 마련해야 해.'],
+ ['미국 여행을 준비하는 사람','호텔 요금은 200달러 그대로인데 원/달러 환율이 내렸어.',0,'숙박비를 결제하는 데 필요한 원화가 줄어.'],
+ ['달러 예금을 가진 사람','달러 예금을 원화로 바꾸기 전에 원/달러 환율이 내렸어.',1,'같은 달러 예금으로 받을 수 있는 원화가 줄어.'],
+ ['한국에 온 미국인 관광객','달러를 원화로 바꾸려는데 원/달러 환율이 올랐어.',0,'같은 달러로 더 많은 원화를 받아 한국에서 쓸 수 있어.'],
+ ['미국에서 운동화를 직구하는 사람','100달러짜리 운동화를 사려는데 원/달러 환율이 올랐어.',1,'운동화의 달러 가격이 같아도 내야 하는 원화가 늘어.'],
+ ['달러로 출연료를 받는 가수','공연 계약금 1,000달러를 받을 때 원/달러 환율이 내렸어.',1,'계약금을 원화로 바꾸면 받는 금액이 줄어.'],
+ ['미국에 송금하는 부모님','자녀에게 매달 같은 달러 생활비를 보내는데 원/달러 환율이 내렸어.',0,'같은 생활비를 보내는 데 필요한 원화가 줄어.'],
+ ['원유를 달러로 수입하는 회사','원유의 달러 가격은 그대로인데 원/달러 환율이 올랐어.',1,'같은 양의 원유를 수입하는 원화 비용이 늘어.'],
+ ['달러 대출을 갚는 사람','대출 3,000달러를 갚기 전에 원/달러 환율이 내렸어.',0,'같은 달러를 더 적은 원화로 마련할 수 있어.']
+];
+export function roleCard(index,role=roleOf(index),topic='price'){
+ if(topic==='exchange'){
+  const [who,text,answer,why]=exchangeCards[index];
+  return {who:'환율 뉴스 '+(index+1)+' · 나는 '+who,text,answer,why};
+ }
  const n=news[index],up=n.p>0,beats=v=>v>n.p;
  const real=(what,good)=>up?(good?what+' 물가보다 더 많이 올라서 살 수 있는 양이 늘었어.':what+' 물가보다 덜 올라서 살 수 있는 양이 줄었어.'):(good?'물가는 내렸는데 '+what+' 그만큼 줄지 않아서 살 수 있는 양이 늘었어.':what+' 물가보다 더 많이 내려서 살 수 있는 양이 줄었어.');
  const card={
@@ -53,14 +71,16 @@ export const questions = [
  {who:"OX 달리기 8",ox:true,text:"물가가 10% 오르고 월급도 10% 올랐다면, 살 수 있는 양은 그대로다.",options:["O","X"],answer:0,why:"월급이 오른 만큼 물건값도 올랐으니, 월급으로 살 수 있는 양은 그대로야."}
 ];
 export const flagOptions=["청기 · 유리해","백기 · 불리해"];
-export function publicQuestion(i){
+export function publicQuestion(i,topic){
  const q=questions[i];if(!q)return q;
  if(!q.news)return {who:q.who,text:q.text,quiz:true,ox:!!q.ox,options:q.options};
- const c=roleCard(i);return {who:c.who,text:c.text,quiz:false,options:flagOptions};
+ const c=roleCard(i,undefined,topic);return {who:c.who,text:c.text,quiz:false,options:flagOptions};
 }
-export const answerOf=i=>questions[i].news?roleCard(i).answer:questions[i].answer;
+export const answerOf=(i,topic)=>questions[i].news?roleCard(i,undefined,topic).answer:questions[i].answer;
 export const practice=[
  {who:'연습 · 나는 장바구니를 든 사람',text:'가진 돈은 만 원 그대로, 물가 5% 상승. 나에게 유리할까, 불리할까?',quiz:false,options:['청기 · 유리해','백기 · 불리해'],correct:1,why:'같은 만 원으로 장바구니에 담을 수 있는 물건이 줄어서 불리해.'},
  {who:'연습 · 나는 월급 받는 사람',text:'월급 12% 인상, 물가 3% 상승. 나에게 유리할까, 불리할까?',quiz:false,options:['청기 · 유리해','백기 · 불리해'],correct:0,why:'소득이 물가보다 빠르게 늘어서 물건과 서비스를 더 많이 살 수 있어.'},
  {who:'돈으로 살 수 있는 양',text:'물가가 오르면 1만 원으로 살 수 있는 물건의 양은?',quiz:true,options:['늘어나','줄어들어','그대로야'],correct:1,why:'물건값이 올라서 같은 1만 원으로 살 수 있는 양이 줄어. 이걸 \'돈의 가치가 떨어졌다\'고 해.'}
 ];
+
+export const exchangePractice=exchangeCards.slice(0,4).map((_,i)=>({...publicQuestion(i,'exchange'),correct:answerOf(i,'exchange'),why:roleCard(i,undefined,'exchange').why}));

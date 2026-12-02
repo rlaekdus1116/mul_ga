@@ -1,10 +1,11 @@
+import {configureCamera,stopCamera} from './flag-camera.js?v=field26b';
 import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx661nld';
 import {cue,blip} from './stadium-sound.js?v=mx661nld';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
 let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0,beeped='';
 function exitFocus(){focused=false;document.body.classList.remove('club-focus');const b=document.querySelector('[data-expand]');if(b)b.textContent='광장 전체화면'}
-export function leaveClub(){clearInterval(ticker);ticker=null;watch?.disconnect();if(focused&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});exitFocus()}
+export function leaveClub(){configureCamera(()=>null,()=>{});stopCamera();clearInterval(ticker);ticker=null;watch?.disconnect();if(focused&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});exitFocus()}
 document.addEventListener('fullscreenchange',()=>{if(focused&&!document.fullscreenElement)exitFocus()});
 document.addEventListener('keydown',e=>{if(focused&&e.key==='Escape')exitFocus()});
 function visible(s){return s.phase==='reveal'||(s.teacher&&!masked)}
@@ -69,7 +70,7 @@ function people(s,pending){
    const pick=choice(s,p,pending),own=p.name===s.mine?.name,answered=Number.isInteger(pick),quiz=s.question?.quiz;
    const pose=answered&&!quiz?poses[pick]:'neutral',badge=answered?(quiz?(pick+1)+'번':names[pick]):p.submitted?'제출':'';
    const interactive=own&&!quiz&&s.phase==='open'&&s.mine.choice==null&&!pending;
-   return '<div class="clubmate '+(own?'myself':'')+(p.right===false?' miss':'')+'"><div class="figurine">'+(p.streak>1?'<i class="streak">연속 '+p.streak+'</i>':'')+'<img src="'+animalSprite(p.animal,pose)+'" style="translate:'+poseShift(p.animal,pose)+'% 0" draggable="false" alt="'+animals[animalId(p.animal)]+'">'+(interactive?'<button data-hand="0" aria-label="내 왼손 청기"></button><button data-hand="1" aria-label="내 오른손 백기"></button>':'')+'</div><span class="nametag" title="'+esc(p.name)+'">'+(own?'나 · ':'')+esc(p.name)+(badge?' <b>'+badge+'</b>':'')+'</span></div>';
+   return '<div class="clubmate '+(own?'myself':'')+(p.right===false?' miss':'')+'"><div class="figurine">'+(p.streak>1?'<i class="streak">연속 '+p.streak+'</i>':'')+'<img src="'+animalSprite(p.animal,pose)+'" style="translate:'+poseShift(p.animal,pose)+'% 0" draggable="false" alt="'+animals[animalId(p.animal)]+'">'+(interactive?'<button data-hand="1" aria-label="왼손 백기 · 불리"></button><button data-hand="0" aria-label="오른손 청기 · 유리"></button>':'')+'</div><span class="nametag" title="'+esc(p.name)+'">'+(own?'나 · ':'')+esc(p.name)+(badge?' <b>'+badge+'</b>':'')+'</span></div>';
  }).join('');
 }
 function footer(s,pending){
@@ -80,7 +81,7 @@ function footer(s,pending){
  if(s.question.ox)return '<div class="clubfoot oxbar"><button data-ox="-1" class="bluehand">← O 로 달리기</button><small>버튼이나 운동장을 <b>한 번만 누르면</b> 달려가! (키보드는 방향키)<br>'+(s.deadline?'시간이 끝날 때':'선생님이 마감할 때')+' 서 있는 쪽이 내 답이야.</small><button data-ox="1" class="whitehand">X 로 달리기 →</button></div>';
  if(pending||s.mine.choice!=null)return '<div class="clubfoot">'+(pending?'답을 기기에 보관했어. 다시 연결 중이야.':'제출 완료 · '+esc(s.question.options[s.mine.choice]))+'</div>';
  if(s.question.quiz)return '<div class="clubfoot quizchoices">'+s.question.options.map((o,i)=>'<button data-option="'+i+'">'+['①','②','③','④'][i]+' '+esc(o)+'</button>').join('')+'</div>';
- return '<div class="clubfoot handbar"><button data-hand="0" class="bluehand"><b>왼손 청기</b> · 유리해</button><div><small data-picked></small><button class="gold" data-submit>깃발 제출</button></div><button data-hand="1" class="whitehand"><b>오른손 백기</b> · 불리해</button></div>';
+ return '<div class="clubfoot handbar"><button data-hand="1" class="whitehand"><small>왼손 · 백기</small><b>불리해</b></button><button data-hand="0" class="bluehand"><small>오른손 · 청기</small><b>유리해</b></button></div>';
 }
 // 새 문제 팝업. 역할이 있는 라운드는 '당신은 ○○입니다.'를 먼저 보여 주고, 다음 화면에서 상황을 보여 준다.
 function popup(s){
@@ -100,9 +101,9 @@ function flash(s){
 }
 export function clubCard(s,pending){
  if(key!==s.code+'/'+s.index){draft=null;key=s.code+'/'+s.index}
- return '<section class="club"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span class="timer" data-timer hidden></span><span data-count></span>'+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
+ const flag=!s.question?.quiz;return '<section class="club'+(flag?' flag-stadium':'')+'"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span class="timer" data-timer hidden></span><span data-count></span>'+(flag&&!s.teacher?'<button data-camera-setup>카메라 켜기</button>':'')+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
  (s.question?'<div class="clubq"><b>'+esc(s.question.who)+'</b><p>'+esc(s.question.text)+'</p>'+'<i class="timebar" data-timebar hidden></i></div>':'')+
- '<div class="clubstage"><div class="seats"></div><b class="bigcount" data-big hidden></b>'+(s.question&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?popup(s):'')+'</div>'+footer(s,pending)+
+ '<div class="clubstage"><div class="seats"></div><b class="bigcount" data-big hidden></b>'+(s.question?.quiz&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?popup(s):'')+'</div>'+footer(s,pending)+
  (s.phase==='reveal'&&s.correct!=null?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>'+flash(s):'')+'</section>';
 }
 function layout(list){
@@ -139,7 +140,12 @@ function tick(){
  }else if(left<=0&&s.mine?.choice==null&&!root.clubPending&&draft!=null){autoAt=now;hooks.submit(draft)}
 }
 export function bindClub(s,{pending=null,submit,next,clock}){
- hooks={submit,next,clock};fullSince=0;if(!ticker)ticker=setInterval(tick,250);
+ hooks={submit,next,clock};
+ configureCamera(()=>{
+  const el=document.querySelector('.club'),st=el?.clubState;
+  if(!st||st.teacher||st.question?.quiz)return null;
+  return {key:st.code+'/'+st.index,open:st.phase==='open'&&!el.clubPending&&(!st.deadline||!hooks.clock||hooks.clock()<=st.deadline),locked:st.mine?.choice!=null||!!el.clubPending};
+ },choice=>hooks.submit(choice));fullSince=0;if(!ticker)ticker=setInterval(tick,250);
  // 효과음(소리를 켠 기기만): 새 문제 휘슬, 정답 공개
  const mark=s.code+':'+s.index+':'+s.phase;
  if(cueMark&&cueMark!==mark&&!s.practice){if(s.phase==='open')cue('whistle');else if(s.phase==='reveal')cue(s.teacher?'burst':s.mine?.choice===s.correct?'perfect':'launch')}
@@ -162,7 +168,7 @@ const s=root.clubState,pending=root.clubPending;
  if(b.hasAttribute('data-mask')){masked=!masked;refreshClub(s,pending);return}
  if(b.hasAttribute('data-next')){next(b);return}
  if(s.teacher||s.phase!=='open'||s.mine.choice!=null||pending)return;
- if(b.dataset.hand!=null){const i=Number(b.dataset.hand);draft=draft===i?null:i;refreshClub(s,pending);root.querySelector('.myself .figurine img')?.animate?.([{transform:'translateY(3%) scale(.96)'},{transform:'translateY(-2%) scale(1.02)',offset:.6},{transform:'none'}],{duration:240,easing:'ease-out'})}
+ if(b.dataset.hand!=null){submit(Number(b.dataset.hand),b);}
  else if(b.hasAttribute('data-submit')&&draft!=null)submit(draft,b);
  else if(b.dataset.option!=null)submit(Number(b.dataset.option),b);
  };

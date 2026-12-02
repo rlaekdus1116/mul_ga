@@ -1,0 +1,33 @@
+/* The field is painted all the way to the edges. Forms stay in the flow below it. */
+body:has(.sports-home) main{width:100%;max-width:none;margin:0;padding:0}
+.sports-home .sports-cover{width:100%;height:calc(100vh - 58px);height:calc(100svh - 58px);min-height:350px;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+.sports-home .cover-picture,.teacher-cover .cover-picture{background-image:url('flag-day.webp');background-size:cover;background-position:center 53%}
+.sports-home .sports-cover:after{background:linear-gradient(90deg,#143c44c4,#1b42487d 29%,#18465404 58%),linear-gradient(0deg,#45331b55,transparent 30%)}
+.sports-home .cover-copy{align-self:center;max-width:720px;padding:clamp(24px,7vw,108px)}
+.sports-home .cover-copy h1{font-size:clamp(55px,8.4vw,125px);text-shadow:0 4px #213c35,0 8px 30px #173f3933}
+.sports-home .cover-copy .cover-tag{display:inline-block;background:#fce396;color:#233e37;border:1px solid #edc35f;transform:rotate(-2deg);padding:5px 12px;margin-bottom:18px;border-radius:5px}
+.sports-home .cover-buttons button{cursor:pointer;min-height:46px}.sports-home .cover-buttons .launch-button{background:#ffdc75;color:#203f37;border:2px solid #eac165;font-weight:850}
+.sports-home .registration-grid{width:min(1180px,calc(100% - 32px));margin:24px auto 40px}
+.sports-home .cover-link{background:#103e39d4;color:#fffbed;border:1px solid #ffecb98f}
+.teacher-desk select#flagTopic{display:block;width:100%;font:inherit;padding:11px;border-radius:8px;border:1px solid #a1b6a5;color:#23433b;background:#fffdf3}
+.club.flag-stadium{position:relative;isolation:isolate;background:#946f4b url('flag-day.webp') center/cover;color:#fffbea}
+.flag-stadium .clubstage{background:transparent}.flag-stadium .clubhead,.flag-stadium .clubfoot{background:#183c36ee;color:#fff9e9}
+.flag-stadium .clubhead{border-bottom:1px solid #fbe39c77}.flag-stadium .clubq{align-self:center;margin:clamp(8px,2vh,20px) 12px 0;width:min(84%,870px);border:2px solid #e0b75a;border-radius:16px;background:#fff8dfed;color:#254338;box-shadow:0 4px 0 #5e49314a;padding:9px 18px;text-align:center}
+.flag-stadium .clubq p{margin:3px 0 0}
+.flag-stadium .seats{inset:25% 4% 1%}
+.flag-stadium .handbar{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,2vw,26px);padding:10px max(14px,calc((100vw - 940px)/2));background:linear-gradient(0deg,#273c33be,#273c3355);border-top:0}
+.flag-stadium .handbar button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:2px solid #b7c9aa;box-shadow:0 3px 0 #1e3933;border-radius:14px}
+.flag-stadium .handbar button small{font-size:clamp(13px,1.1vw,17px)}.flag-stadium .handbar b{font-size:clamp(21px,2.35vw,34px)}
+.flag-stadium .handbar .whitehand{background:#fff8e9;color:#33483d}.flag-stadium .handbar .bluehand{background:#295e9b;color:#fff;border-color:#80a4c4}
+.flag-stadium .clubmate .figurine img{transform:scaleX(-1);filter:drop-shadow(1px 5px 3px #5f482a50)}.flag-stadium .clubmate.myself .figurine img{animation:flag-hop .28s steps(4) 1}
+body.playing .club.flag-stadium,.club-focus .club.flag-stadium{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;border:0;border-radius:0;z-index:100;margin:0}
+.playing .flag-stadium .clubhead [data-expand]{display:inline-block}
+.flag-stadium .clubhead [data-camera-setup]{background:#ffdb7b;color:#284038;border-color:#efd580}
+.flag-stadium [data-big]{top:auto;bottom:7px;right:12px;left:auto;transform:none;font-size:clamp(20px,4vh,48px);pointer-events:none}
+.flag-stadium .flash{max-height:16vh;overflow:auto}.flag-stadium .clubfoot:not(.handbar){flex-shrink:0}
+.camera-desk{position:fixed;z-index:335;top:clamp(60px,9vh,90px);right:12px;width:min(275px,calc(100vw - 24px));background:#fff7e4;color:#273d34;border:2px solid #416656;border-radius:14px;padding:10px;box-shadow:0 6px 20px #25392a45;font:600 14px/1.45 system-ui,sans-serif;word-break:keep-all}
+.camera-desk[hidden],.camera-desk [hidden]{display:none!important}.camera-title,.camera-tools{display:flex;align-items:center;justify-content:space-between;gap:6px}.camera-desk button{font:inherit;cursor:pointer;color:#254538;background:#e7efda;border:1px solid #9cae95;border-radius:7px;padding:5px 9px}.camera-desk video{display:block;width:100%;height:clamp(90px,18vh,168px);object-fit:contain;background:#203931;border-radius:8px;transform:scaleX(-1);margin:6px 0}.camera-desk[data-state=request] video,.camera-desk[data-state=error] video{display:none}.camera-desk p{margin:6px 0}.camera-desk.compact{width:min(210px,57vw);top:auto;bottom:clamp(85px,15vh,130px)}.camera-desk.compact video{display:none}.camera-title strong{font-size:16px}.camera-desk[data-state=error]{border-color:#9f572f}
+@keyframes flag-hop{0%{translate:0 4px}60%{translate:0 -6px}100%{translate:0 0}}
+@media(max-width:750px){.sports-home .cover-picture{background-position:56% center}.sports-home .cover-copy{padding:24px}.sports-home .cover-copy h1{font-size:clamp(52px,11vw,78px)}.sports-home.has-code .sports-cover{height:auto;min-height:185px}.sports-home.has-code .registration-grid{display:grid}.sports-home.has-code .registration-box{order:-1}.camera-desk{width:210px;top:auto;right:7px;bottom:85px}.camera-desk video{height:100px}.flag-stadium .clubhead{gap:5px}.flag-stadium .clubhead button{min-height:36px;padding:5px 8px}.flag-stadium .clubq{width:calc(100% - 20px)}}
+@media(max-height:520px){.camera-desk{width:192px;top:auto;bottom:72px}.camera-desk video{height:75px}.flag-stadium .clubq{margin-top:4px}.flag-stadium .seats{inset:4% 4% 0}.playing .flag-stadium .handbar button{min-height:38px}.flag-stadium .clubhead{padding:3px 9px}}
+@media(prefers-reduced-motion:reduce){.flag-stadium .clubmate.myself .figurine img{animation:none}}

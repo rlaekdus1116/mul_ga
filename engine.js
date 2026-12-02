@@ -1,6 +1,6 @@
-import {festivalChange,festivalView,teamOf,festivalMisses} from './festival.js?v=mx661nld';
+import {festivalChange,festivalView,teamOf,festivalMisses} from './festival.js?v=field26b';
 import {animals,animalId} from './animals.js?v=mx661nld';
-import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=mx661nld';
+import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=field26b';
 export class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const deny=()=>{throw new GameError("입장 정보를 확인해 줘.",403)};
 function cleanName(room,raw,self){
@@ -63,7 +63,7 @@ export function mutate(room,action,body,token,now){
    if(room.phase!=='open'||i!==body.index)throw new GameError("이 문제의 제출이 마감됐어.");
    if(limitOf(room)&&now>room.start+limitOf(room)*1000+2500)throw new GameError("시간이 끝났어.");
    if(!Number.isInteger(body.choice)||body.choice<0||body.choice>=(questions[i].options||[0,1]).length)throw new GameError("보기를 골라 줘.");
-   p.answers[i]={index:i,choice:body.choice,correct:body.choice===answerOf(i),ms:Math.max(0,now-room.start)};
+   p.answers[i]={index:i,choice:body.choice,correct:body.choice===answerOf(i,room.topic),ms:Math.max(0,now-room.start)};
    return;
  }
  if(action==='rename'&&token!==room.owner){
@@ -106,9 +106,9 @@ export function mutate(room,action,body,token,now){
 export function view(room,token,now=Date.now()){
  const teacher=room.owner===token,p=(room.players||{})[token];if(!teacher&&!p)deny();
  const q=questions[room.index],revealed=room.phase==='reveal'||room.phase==='end',flag=!!q?.news;
- const shown=room.phase==='open'?room.index:room.index+1,card=flag?roleCard(room.index):null;
+ const shown=room.phase==='open'?room.index:room.index+1,card=flag?roleCard(room.index,undefined,room.topic):null;
  const players=Object.values(room.players||{}),cur=p?.answers?.[room.index];
- const out={teacher,code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index),length:questions.length,flags:flagCount,limit:limitOf(room)};
+ const out={teacher,topic:room.topic||"price",code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index,room.topic),length:questions.length,flags:flagCount,limit:limitOf(room)};
  if(teacher){out.reach={flags:room.reach?.f||0,ox:(room.reach?.o||flagCount)-flagCount};const kinds=[...(room.fieldPast||[]),...(room.festival?[room.festival]:[])].map(f=>f.kind||'gourd');out.played={tug:kinds.includes('tug'),gourd:kinds.includes('gourd'),relay:kinds.includes('relay')};}
  if(room.phase==='open'&&out.limit)out.deadline=room.start+out.limit*1000;
  if(room.festival)out.festival=festivalView(room,p,teacher);
@@ -119,7 +119,7 @@ export function view(room,token,now=Date.now()){
    const flagsOpened=room.reach?.f||0,oxOpened=room.reach?.o||flagCount;
    out.review=questions.map((q,k)=>{
     const a=p.answers?.[k],opened=k<flagCount?k<flagsOpened:k<oxOpened;if(!a&&!opened)return null;
-    const c=q.news?roleCard(k):q,pub=publicQuestion(k);
+    const c=q.news?roleCard(k,undefined,room.topic):q,pub=publicQuestion(k,room.topic);
     return {q:c.who,text:pub.text,options:pub.options,answer:c.answer,choice:a?a.choice:null,correct:!!a?.correct,why:c.why};
    }).filter(Boolean);
   }}
@@ -131,7 +131,7 @@ export function view(room,token,now=Date.now()){
   questions.forEach((q,k)=>{
    if(!(k<flagCount?k<flagsOpened:k<oxOpened))return;
    let answered=0,wrong=0;for(const st of players){const a=st.answers?.[k];if(!a)continue;answered++;if(!a.correct)wrong++}
-   const c=q.news?roleCard(k):q,pub=publicQuestion(k);
+   const c=q.news?roleCard(k,undefined,room.topic):q,pub=publicQuestion(k,room.topic);
    list.push({q:(q.ox?'OX 달리기':'청기백기')+' · '+c.who,text:pub.text,options:pub.options,answer:c.answer,why:c.why,answered,wrong});
   });
   out.hard=[...list,...festivalMisses(room)].filter(x=>x.wrong>0).sort((a,b)=>b.wrong-a.wrong||b.wrong/b.answered-a.wrong/a.answered).slice(0,3);
