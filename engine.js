@@ -1,6 +1,6 @@
-import {festivalChange,festivalView,teamOf} from './festival.js?v=mx2slx99';
-import {animals,animalId} from './animals.js?v=mx2slx99';
-import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=mx2slx99';
+import {festivalChange,festivalView,teamOf} from './festival.js?v=mx5tkkdp';
+import {animals,animalId} from './animals.js?v=mx5tkkdp';
+import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=mx5tkkdp';
 export class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const deny=()=>{throw new GameError("입장 정보를 확인해 줘.",403)};
 function cleanName(room,raw,self){
@@ -109,7 +109,7 @@ export function view(room,token,now=Date.now()){
  const shown=room.phase==='open'?room.index:room.index+1,card=flag?roleCard(room.index):null;
  const players=Object.values(room.players||{}),cur=p?.answers?.[room.index];
  const out={teacher,code:room.code,label:room.label,phase:room.phase,index:room.index,show:!!room.show,storage:room.storage,count:players.length,submitted:players.filter(p=>p.answers?.[room.index]).length,question:publicQuestion(room.index),length:questions.length,flags:flagCount,limit:limitOf(room)};
- if(teacher){out.reach={flags:room.reach?.f||0,ox:(room.reach?.o||flagCount)-flagCount};const kinds=[...(room.fieldPast||[]),...(room.festival?[room.festival]:[])].map(f=>f.kind==='tug'?'tug':'gourd');out.played={tug:kinds.includes('tug'),gourd:kinds.includes('gourd')};}
+ if(teacher){out.reach={flags:room.reach?.f||0,ox:(room.reach?.o||flagCount)-flagCount};const kinds=[...(room.fieldPast||[]),...(room.festival?[room.festival]:[])].map(f=>f.kind||'gourd');out.played={tug:kinds.includes('tug'),gourd:kinds.includes('gourd'),relay:kinds.includes('relay')};}
  if(room.phase==='open'&&out.limit)out.deadline=room.start+out.limit*1000;
  if(room.festival)out.festival=festivalView(room,p,teacher);
  if(q&&revealed&&!flag)Object.assign(out,{correct:q.answer,why:q.why});

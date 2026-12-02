@@ -1,6 +1,6 @@
-import {animalSprite} from './animals.js?v=mx2slx99';
-import {fieldRecords,fieldResult} from './field.js?v=mx2slx99';
-import {cue,enterStadium} from './stadium-sound.js?v=mx2slx99';
+import {animalSprite} from './animals.js?v=mx5tkkdp';
+import {fieldRecords,fieldResult} from './field.js?v=mx5tkkdp';
+import {cue,enterStadium} from './stadium-sound.js?v=mx5tkkdp';
 
 const names=['청팀','홍팀'],colors=['blue','red'];
 let focus=false; // 운동장 전체화면 상태(종목을 바꿔도 유지)
@@ -50,7 +50,7 @@ function podium(s){
 }
 
 export function createRally(host,respond){
- host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="match-scores"></div><button type="button" class="match-expand" data-act="expand">운동장 전체화면</button></header><div class="round-meter" aria-hidden="true"></div><div class="clubq match-q" hidden><b></b><p></p></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><div class="tug-meter" aria-hidden="true"><b>청팀</b><span><i></i></span><b>홍팀</b></div><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="power-meter" aria-hidden="true"><span class="sweet-zone"></span><i></i><b>힘</b></div><button type="button" class="hold-throw" hidden><b>꾹 눌러서 힘 모으기</b><small>노란 칸에서 손을 떼면 정중앙!</small></button><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
+ host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="relay-mine" hidden></div><div class="match-scores"></div><button type="button" class="match-expand" data-act="expand">운동장 전체화면</button></header><div class="round-meter" aria-hidden="true"></div><div class="clubq match-q" hidden><b></b><p></p></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><div class="tug-meter" aria-hidden="true"><b>청팀</b><span><i></i></span><b>홍팀</b></div><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="power-meter" aria-hidden="true"><span class="sweet-zone"></span><i></i><b>힘</b></div><button type="button" class="hold-throw" hidden><b>꾹 눌러서 힘 모으기</b><small>노란 칸에서 손을 떼면 정중앙!</small></button><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
  const root=host.firstElementChild,panel=root.querySelector('.match-panel'),stage=root.querySelector('.stadium-scene'),fx=stage.querySelector('.fx-layer'),holdBtn=stage.querySelector('.hold-throw'),pod=root.nextElementSibling;
  const lanes=[...stage.querySelectorAll('.stadium-lane')],targets=lanes.map(l=>l.querySelector('.aim-target'));
  const seen=new Set(),bursts=[null,null],burstTimers=[0,0];
@@ -102,6 +102,15 @@ export function createRally(host,respond){
   const img=targets[i].querySelector('img'),url='gourd-'+colors[i]+'-'+pose+'.webp';
   if(img.getAttribute('src')!==url)img.setAttribute('src',url);
  }
+ // 줄 높이를 캐릭터가 앞으로 뻗은 손 높이(그림 위에서 56%)에 맞춘다. 화면 크기마다 캐릭터 크기가 달라서 직접 잰다.
+ function alignRope(){
+  const rope=stage.querySelector('.tug-rope'),a=stage.querySelector('.tug-team .athlete');
+  if(!rope||!a||!a.complete||!a.getBoundingClientRect().height)return;
+  const r=a.getBoundingClientRect(),c=rope.getBoundingClientRect();
+  rope.style.setProperty('--hand',Math.max(10,Math.min(85,(c.bottom-(r.top+r.height*.56))/c.height*100)).toFixed(1)+'%');
+ }
+ stage.addEventListener('load',e=>{if(e.target.classList?.contains('athlete'))alignRope()},true);
+ addEventListener('resize',alignRope);
  function shake(big){animate(stage,[{transform:'translate(0,0)'},{transform:'translate('+(big?-9:-4)+'px,'+(big?6:2)+'px)'},{transform:'translate('+(big?8:3)+'px,'+(big?-5:-2)+'px)'},{transform:'translate('+(big?-5:-2)+'px,3px)'},{transform:'none'}],{duration:big?420:260})}
  function shout(text,x,y,cls=''){const el=document.createElement('b');el.className='shout '+cls;el.textContent=text;el.style.left=x+'px';el.style.top=y+'px';fx.append(el);animate(el,[{transform:'translate(-50%,-50%) scale(.3) rotate(-8deg)',opacity:0},{transform:'translate(-50%,-50%) scale(1.25) rotate(-8deg)',opacity:1,offset:.25},{transform:'translate(-50%,-50%) scale(1) rotate(-8deg)',opacity:1,offset:.75},{transform:'translate(-50%,-70%) scale(1) rotate(-8deg)',opacity:0}],{duration:1300},true);if(compactMotion())later(()=>el.remove(),1300)}
  // 줄다리기: 이긴 팀이 영차 하고 당긴다.
@@ -121,7 +130,7 @@ export function createRally(host,respond){
   const dx=r.left+r.width*(.5+event.x*.28)-sr.left,dy=r.top+r.height*(.51+event.y*.24)-sr.top;
   const bag=document.createElement('i');bag.className='bean-flight side-'+event.team;fx.append(bag);
   const pts=[];for(let j=0;j<=12;j++){const k=j/12,x=sx+(dx-sx)*k,y=sy+(dy-sy)*k-Math.sin(Math.PI*k)*Math.min(260,sr.height*.42);pts.push({transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(k*540)+'deg) scale('+(1.5-.75*k)+')',opacity:k===1?0:1,offset:k})}
-  if(actor)animate(actor,[{rotate:'0deg',translate:'0 0'},{rotate:'-16deg',translate:'-6px 4px',offset:.35},{rotate:'14deg',translate:'8px -10px',offset:.6},{rotate:'0deg',translate:'0 0'}],{duration:520});
+  if(actor){const d=event.team?-1:1;animate(actor,[{rotate:'0deg',translate:'0 0'},{rotate:(-16*d)+'deg',translate:(-6*d)+'px 4px',offset:.35},{rotate:(14*d)+'deg',translate:(8*d)+'px -10px',offset:.6},{rotate:'0deg',translate:'0 0'}],{duration:520})}
   animate(bag,pts,{duration:680,easing:'linear',delay:160,fill:'backwards'},true);
   later(()=>{
    if(breaks){bursts[event.team]=sceneKey;targetState(event.team);clearTimeout(burstTimers[event.team]);burstTimers[event.team]=setTimeout(()=>{bursts[event.team]=null;if(!disposed)targetState(event.team)},2100)}
@@ -155,7 +164,7 @@ export function createRally(host,respond){
   const throwing=!s.solo&&canAim();root.classList.toggle('can-throw',throwing);holdBtn.hidden=!throwing;
   stage.querySelector('.lanes').hidden=tug;stage.querySelector('.tug-scene').hidden=!tug;
   if(tug){
-   for(let i=0;i<2;i++)fill(stage.querySelector('.tug-team.side-'+i),roster(s,i,'cheer'));
+   for(let i=0;i<2;i++)fill(stage.querySelector('.tug-team.side-'+i),roster(s,i,'pull'));setTimeout(alignRope,60);
    // 정답 공개: 먼저 양 팀이 '영차영차' 버티는 장면을 보여 주고, 그 뒤에 줄이 이긴 쪽으로 쭉 끌려간다.
    const setRope=()=>{stage.querySelector('.tug-rope').style.transform='translateX('+(-f.rope*.3)+'%)';stage.querySelector('.tug-meter i').style.left=(50-f.rope*.5)+'%';root.classList.toggle('lean-0',f.rope>0);root.classList.toggle('lean-1',f.rope<0)};
    if(changed&&!first&&f.phase==='reveal'&&!compactMotion()){
@@ -164,6 +173,9 @@ export function createRally(host,respond){
     later(()=>{scene.classList.remove('heaving');if(sceneKey!==key)return;setRope();cue(f.pull?'hit':'whistle');if(f.pull)heave(f.pull>0?0:1);else shout('팽팽해!',sr.width*.5,sr.height*.3)},1650);
    }else if(!stage.querySelector('.tug-scene.heaving'))setRope();
   }
+  // 학생: 내가 어느 팀인지 오른쪽 위에 크게
+  const chip=root.querySelector('.relay-mine'),showChip=!s.teacher&&!s.solo&&(f.team===0||f.team===1);chip.hidden=!showChip;
+  if(showChip&&chip.dataset.team!==String(f.team)){chip.dataset.team=f.team;chip.style.setProperty('--c',f.team?'#c8473f':'#2466aa');chip.innerHTML='<small>우리 팀</small><b>'+names[f.team]+'</b>'}
   line(root.querySelector('.round-cap'),(s.solo?'혼자 한 판':s.teacher?s.label+' · '+s.code:'우리 반 대항전 · '+names[f.team])+'　/　'+(f.phase==='warmup'?'준비 운동':(f.index+1)+'라운드'));
   const board=s.solo?'<div class="live-score"><small>내 점수</small><strong>'+f.teams[0].hits+'</strong></div><div class="best-chip">최고 '+f.best+'점</div>':
    f.teams.map((t,i)=>'<div class="live-score side-'+i+'"><small>'+names[i]+'</small><strong>'+t.hits+'</strong></div>').join('');
@@ -176,7 +188,7 @@ export function createRally(host,respond){
    targetState(i);const enabled=canAim()&&i===f.team;
    targets[i].disabled=!enabled;targets[i].classList.toggle('aimable',enabled);
   }
-  fill(panel,controls(s));
+  fill(panel,controls(s)+(!s.teacher&&!s.solo&&f.mates?.length?'<p class="relay-mates"><b>우리 팀 · '+names[f.team]+'</b> '+f.mates.map(esc).join(' · ')+'</p>':''));
   const caption=tug?(f.rope?names[f.rope>0?0:1]+' 쪽으로 '+Math.abs(f.rope)+'% · 승리선까지 100%':'팽팽해! 맞힌 비율이 높은 팀이 줄을 당겨.'):s.solo?(f.phase==='warmup'?'가운데 조준 × 노란 힘 구간':Math.floor(f.teams[0].hits/f.goal)+'개 터뜨림 · '+f.goal+'점마다 박 터짐'):
    '청팀 '+Math.floor(f.teams[0].hits/f.goal)+'개　·　홍팀 '+Math.floor(f.teams[1].hits/f.goal)+'개　/　박 하나당 '+f.goal+'점';
   line(stage.querySelector('.scene-caption'),caption);
@@ -207,6 +219,6 @@ export function createRally(host,respond){
  function fsChange(){if(!document.fullscreenElement&&focus&&fsWas)setFocus(false);fsWas=!!document.fullscreenElement}
  let fsWas=!!document.fullscreenElement;document.addEventListener('fullscreenchange',fsChange);
  host.addEventListener('click',click);enterStadium(true);
- function destroy(){disposed=true;resetAim();clearTimeout(burstTimers[0]);clearTimeout(burstTimers[1]);for(const id of timeouts)clearTimeout(id);for(const a of animations)a.cancel();host.removeEventListener('click',click);document.removeEventListener('fullscreenchange',fsChange);document.body.classList.remove('rally-focus');enterStadium(false)}
+ function destroy(){disposed=true;removeEventListener('resize',alignRope);resetAim();clearTimeout(burstTimers[0]);clearTimeout(burstTimers[1]);for(const id of timeouts)clearTimeout(id);for(const a of animations)a.cancel();host.removeEventListener('click',click);document.removeEventListener('fullscreenchange',fsChange);document.body.classList.remove('rally-focus');enterStadium(false)}
  return {update,destroy};
 }

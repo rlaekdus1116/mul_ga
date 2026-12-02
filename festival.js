@@ -1,19 +1,19 @@
-import {GameError} from './engine.js?v=mx2slx99';
-import {gradeThrow} from './throw-rules.js?v=mx2slx99';
+import {GameError} from './engine.js?v=mx5tkkdp';
+import {gradeThrow} from './throw-rules.js?v=mx5tkkdp';
 const events=[
- ['운동회 간식권','작년에는 1,000원짜리 간식권으로 주먹밥을 2개 샀어. 올해 한 개가 1,000원이 됐다면 간식권의 구매력은?',['커졌어','작아졌어','같아'],1,'같은 간식권으로 살 수 있는 주먹밥이 2개에서 1개로 줄었어.'],
+ ['운동회 간식권','작년에는 1,000원짜리 간식권으로 주먹밥을 2개 샀어. 올해 한 개가 1,000원이 됐다면 간식권으로 살 수 있는 주먹밥은?',['늘었어','줄었어','같아'],1,'같은 간식권으로 살 수 있는 주먹밥이 2개에서 1개로 줄었어.'],
  ['응원단의 예금','예금 이자는 3%, 물가 상승률은 1%였어. 1년 뒤 이 예금으로 살 수 있는 양은?',['늘었어','줄었어','그대로야'],0,'예금 잔액이 물가보다 더 빠르게 늘었어.'],
  ['체육복 값','체육복 한 종류만 비싸졌어. 이것만 보고 나라 전체의 물가가 올랐다고 말할 수 있을까?',['말할 수 있어','여러 상품과 서비스 가격도 봐야 해'],1,'물가는 여러 상품과 서비스의 가격을 종합한 평균적인 가격 수준이야.'],
  ['약속한 상금','릴레이 상금은 5만 원으로 정해졌어. 상금을 받기 전에 물가가 예상보다 크게 올랐다면?',['같은 상금으로 더 살 수 있어','살 수 있는 양은 같아','같은 상금으로 덜 살 수 있어'],2,'받는 금액이 고정되어 있어서 물가가 오르면 상금의 실질 가치가 줄어.'],
  ['응원 가게','비용을 빼고 남은 소득이 8% 늘었고 물가도 8% 올랐어. 가게 주인의 실질 소득은?',['늘었어','같아','줄었어'],1,'소득과 물가가 같은 비율로 변하면 살 수 있는 양은 같아.'],
  ['돌려줄 돈','갚을 금액이 10만 원으로 정해진 뒤 물가가 예상보다 올랐어. 갚을 돈의 실질 가치 하락이 유리한 쪽은?',['빌린 사람','빌려준 사람'],0,'빌린 사람은 실질 가치가 낮아진 돈으로 약속한 금액을 갚을 수 있어.'],
- ['운동회 일당','일당이 4% 올랐지만 물가는 7% 올랐어. 하루 일당으로 살 수 있는 양은?',['늘었어','같아','줄었어'],2,'일당이 물가보다 적게 올랐기 때문에 실질 구매력이 낮아졌어.'],
- ['장바구니 비교','지난해 2만 원이던 같은 물건 묶음이 올해 2만 2천 원이 됐어. 구매력을 유지하려면 얼마가 필요할까?',['1만 8천 원','2만 원','2만 2천 원'],2,'같은 물건 묶음을 다시 사려면 오른 가격만큼 돈이 더 필요해.']
+ ['운동회 일당','일당이 4% 올랐지만 물가는 7% 올랐어. 하루 일당으로 살 수 있는 양은?',['늘었어','같아','줄었어'],2,'일당은 4% 올랐는데 물건값은 7%나 올라서, 일당으로 살 수 있는 양이 줄었어.'],
+ ['장바구니 비교','지난해 2만 원이던 같은 물건 묶음이 올해 2만 2천 원이 됐어. 작년과 똑같이 사려면 얼마가 필요할까?',['1만 8천 원','2만 원','2만 2천 원'],2,'같은 물건 묶음을 다시 사려면 오른 가격만큼 돈이 더 필요해.']
 ];
 // 줄다리기 문항 (박 터뜨리기와 겹치지 않게 따로 둔다)
 const tugEvents=[
  ['물가란?','여러 상품과 서비스의 가격을 종합해 평균한 것을 무엇이라고 할까?',['물가','환율','이자율'],0,'물가는 여러 상품과 서비스의 가격을 종합한 평균적인 가격 수준이야.'],
- ['계속 오르는 물가','물가가 지속적으로 오르는 현상을 무엇이라고 할까?',['디플레이션','인플레이션','구매력'],1,'물가가 지속적으로 오르는 현상이 인플레이션이야.'],
+ ['계속 오르는 물가','물가가 지속적으로 오르는 현상을 무엇이라고 할까?',['디플레이션','인플레이션','환율'],1,'물가가 지속적으로 오르는 현상이 인플레이션이야.'],
  ['돈의 가치','물가가 오르면 화폐의 가치는?',['올라간다','떨어진다','변함없다'],1,'같은 돈으로 살 수 있는 양이 줄어드니 화폐의 가치는 떨어져.'],
  ['연금 받는 할머니','매달 정해진 금액의 연금을 받는 할머니. 물가가 계속 오르면?',['유리해','불리해'],1,'받는 금액은 그대로인데 물가가 올라서 살 수 있는 양이 줄어.'],
  ['수출과 수입','우리나라 물가가 다른 나라보다 많이 오르면 우리 상품의 수출은?',['늘어난다','줄어든다'],1,'우리 상품이 상대적으로 비싸져서 수출은 줄고 수입은 늘어.'],
@@ -21,7 +21,27 @@ const tugEvents=[
  ['월급은 그대로','월급은 그대로인데 물가가 내렸어. 월급으로 살 수 있는 양은?',['늘어난다','줄어든다','그대로다'],0,'같은 월급으로 더 많이 살 수 있으니 실질 소득이 늘어.'],
  ['빚 갚는 부담','갚을 금액이 정해진 뒤 물가가 올랐어. 빌린 사람이 느끼는 실질 부담은?',['커진다','작아진다'],1,'갚을 돈의 실질 가치가 낮아져서 빌린 사람의 부담은 작아져.']
 ];
-const eventsOf=f=>f?.kind==='tug'?tugEvents:events;
+// 계주 문항: 짧게 읽고 바로 고를 수 있게. 정답 비율이 높은 팀의 주자가 더 빨리 달린다.
+const relayEvents=[
+ ['과자 한 봉지','작년에 1,000원이던 과자가 올해 1,200원이 됐어. 1,000원으로 이 과자를 살 수 있을까?',['살 수 있어','살 수 없어'],1,'과자 값이 올라서 1,000원으로는 모자라. 물가가 오르면 같은 돈으로 살 수 있는 양이 줄어.'],
+ ['용돈 1만 원','용돈은 1만 원 그대로인데 물가가 올랐어. 용돈으로 살 수 있는 양은?',['늘어','줄어','그대로야'],1,'받는 돈은 같은데 물건값이 올라서 살 수 있는 양이 줄어.'],
+ ['물가가 내리면','물가가 내리면 같은 돈으로 살 수 있는 양은?',['늘어','줄어'],0,'물건값이 싸지니까 같은 돈으로 더 많이 살 수 있어.'],
+ ['월급도 물가도 5%','월급이 5% 오르고 물가도 5% 올랐어. 월급으로 살 수 있는 양은?',['늘어','줄어','그대로야'],2,'월급과 물가가 같은 비율로 오르면 살 수 있는 양은 그대로야.'],
+ ['저금통 10만 원','저금통에 10만 원을 3년 동안 넣어 뒀는데 그동안 물가가 올랐어. 이 돈으로 살 수 있는 양은?',['늘었어','줄었어','그대로야'],1,'돈의 액수는 그대로지만 물건값이 올라서 살 수 있는 양이 줄었어.'],
+ ['빌린 사람, 빌려준 사람','물가가 많이 오르면 누가 유리할까?',['돈을 빌린 사람','돈을 빌려준 사람'],0,'갚을 돈의 액수는 정해져 있는데 그 돈으로 살 수 있는 양이 줄어. 그래서 빌린 사람이 유리해.'],
+ ['집을 가진 사람','물가가 오를 때 집값도 함께 올랐어. 집을 가진 사람은?',['유리해','불리해'],0,'가진 집의 가격이 올라서 재산의 가치가 지켜지거나 늘어.'],
+ ['정해진 돈을 받는 사람','물가가 빨리 오르면 특히 힘들어지는 사람은?',['물건을 많이 가진 사람','매달 정해진 돈을 받는 사람'],1,'연금처럼 정해진 돈을 받는 사람은 받는 돈은 그대로인데 살 수 있는 양이 줄어.']
+];
+export const relayNames=['빨강팀','파랑팀','노랑팀','초록팀','보라팀','주황팀'];
+const eventsOf=f=>f?.kind==='tug'?tugEvents:f?.kind==='relay'?relayEvents:events;
+const bySeat=room=>Object.entries(room.players||{}).sort(([,a],[,b])=>(a.seat??0)-(b.seat??0));
+// 계주 팀: 시작할 때 자리 순서대로 나눠 둔 배정(roster)을 쓴다. 그 뒤에 들어온 학생은 인원이 가장 적은 팀으로.
+function squadsOf(room){
+ const f=room.festival,n=f.squads,list=bySeat(room),size=Array(n).fill(0),out=new Map();
+ for(const [t] of list){const k=f.roster?.[t];if(Number.isInteger(k)&&k>=0&&k<n){out.set(t,k);size[k]++}}
+ for(const [t] of list)if(!out.has(t)){const k=size.indexOf(Math.min(...size));out.set(t,k);size[k]++}
+ return out;
+}
 export function teamOf(p){return p.team===0||p.team===1?p.team:(p.seat??0)%2}
 export function festivalChange(room,action,b,token){
  const f=room.festival,owner=room.owner===token,events=eventsOf(f);
@@ -35,7 +55,7 @@ export function festivalChange(room,action,b,token){
  }
  if(action==='fieldThrow'){
   const p=room.players[token];
-  if(!p||f?.version!==2||f.kind==='tug'||!f.active||b.round!==f.index)throw new GameError('현재 라운드를 다시 확인해 줘.');
+  if(!p||f?.version!==2||f.kind||!f.active||b.round!==f.index)throw new GameError('현재 라운드를 다시 확인해 줘.');
   if(p.fieldShots?.[f.index])return;
   if(f.phase!=='reveal'||p.fieldAnswers?.[f.index]!==events[f.index][3])throw new GameError('정답 공개 후 받은 콩주머니로 던질 수 있어.');
   const {x,y,power}=b;
@@ -51,6 +71,12 @@ export function festivalChange(room,action,b,token){
    const last=festivalView(room,null,true);
    (room.fieldPast||=[]).push({version:f.version||1,...(f.kind?{kind:f.kind}:{}),hits:last.teams.map(t=>t.hits),records:last.records||[]});if(room.fieldPast.length>5)room.fieldPast.shift();
    for(const p of Object.values(room.players)){delete p.fieldAnswers;delete p.fieldShots;}
+  }
+  if(b.kind==='relay'){
+   // 계주: 팀 수는 choice로 받는다(2~6, 기본 4).
+   const n=Math.min(6,Math.max(2,Number.isInteger(b.choice)?b.choice:4)),roster={};
+   bySeat(room).forEach(([t],i)=>roster[t]=i%n);
+   room.festival={version:2,kind:'relay',squads:n,roster,active:true,index:0,phase:'open',goal:0};return;
   }
   room.festival={version:2,...(b.kind==='tug'?{kind:'tug'}:{}),active:true,index:0,phase:'open',goal:0};return;
  }
@@ -69,6 +95,7 @@ export function festivalChange(room,action,b,token){
 export function festivalView(room,player,teacher){
  const f=room.festival;if(!f)return null;
  const [title,text,options,correct,why]=events[f.index],shown=f.phase!=='open';
+ if(f.kind==='relay')return relayView(room,player,teacher);
  if(f.version===2)return rallyView(room,player,teacher);
  const teams=[0,1].map(()=>({members:0,hits:0,roundHits:0}));
  let submitted=0;
@@ -118,7 +145,47 @@ function rallyView(room, player, teacher) {
  const rope=Math.max(-100,Math.min(100,Math.round(pulls.reduce((sum,x)=>sum+step(x),0))));
  return {version:2,...(tug?{kind:'tug',rope,pull:open?0:Math.round(step(pulls[f.index]))}:{}),active:f.active,phase:f.phase,index:f.index,length:events.length,goal:f.goal||Math.max(2,Math.ceil(players.length/2)),
   teams,submitted,title,text,options,volleys,ready,...(!open?{correct,why}:{}),
-  ...(player?{team:teamOf(player),choice:player.fieldAnswers?.[f.index]??null,shot:player.fieldShots?.[f.index]??null,
+  ...(player?{team:teamOf(player),mates:players.filter(p=>teamOf(p)===teamOf(player)).sort((a,b)=>(a.seat??0)-(b.seat??0)).map(p=>p.name),choice:player.fieldAnswers?.[f.index]??null,shot:player.fieldShots?.[f.index]??null,
   ...(end?{personal:records.find(r=>r.name===player.name)}:{})}:{}),
   ...(end&&teacher?{records}:{}),...(teacher&&room.fieldPast?.length?{past:room.fieldPast}:{}),...(room.show?{leaders:[...records].sort((a,b)=>b.hits-a.hits||b.correct-a.correct).slice(0,5).map(r=>({name:r.name,hits:r.hits}))}:{})};
+}
+
+// 계주 화면 데이터. 팀 위치(pos)는 0~100(결승선). 문제마다 팀 정답 비율로 1~3칸 전진, 한 경기 최대 3칸×문항 수.
+function relayView(room,player,teacher){
+ const f=room.festival,len=relayEvents.length,[title,text,options,correct,why]=relayEvents[f.index];
+ const open=f.phase==='open',end=f.phase==='end',last=open?f.index-1:f.index,squad=squadsOf(room),list=bySeat(room);
+ const teams=Array.from({length:f.squads},(_,k)=>({name:relayNames[k],members:0,hits:0,roundHits:0,pos:0,prev:0,gain:0,ratio:null,runner:null,next:null}));
+ const crew=teams.map(()=>[]),records=[],streaks=[];
+ let submitted=0;
+ for(const [t,p] of list){
+  const k=squad.get(t),team=teams[k],answers=p.fieldAnswers||{};
+  team.members++;crew[k].push(p);
+  if(answers[f.index]!=null)submitted++;
+  let right=0,total=0,streak=0;
+  for(let r=0;r<=last;r++){
+   const v=answers[r];if(v!=null)total++;
+   if(v!=null&&v===relayEvents[r][3]){right++;streak++}else streak=0;
+  }
+  team.hits+=right;
+  records.push({name:p.name,team:k,correct:right,total,perfect:0,hits:right});
+  if(!open&&streak>=2)streaks.push({name:p.name,team:k,streak});
+ }
+ const step=units=>units/(3*len)*100;
+ for(let r=0;r<=last;r++)teams.forEach((team,k)=>{
+  const right=crew[k].filter(p=>p.fieldAnswers?.[r]===relayEvents[r][3]).length,ratio=right/Math.max(1,crew[k].length),gain=step(1+2*ratio);
+  if(r===last&&!open){team.prev=team.pos;team.gain=gain;team.ratio=ratio;team.roundHits=right}
+  team.pos+=gain;
+ });
+ teams.forEach((team,k)=>{
+  const c=crew[k],who=i=>c.length?{name:c[i%c.length].name,animal:c[i%c.length].animal}:null;
+  team.pos=Math.round(team.pos*10)/10;team.prev=Math.round(team.prev*10)/10;
+  team.runner=who(f.index);team.next=f.index+1<len?who(f.index+1):null;
+ });
+ const order=teams.map((t,k)=>k).sort((a,b)=>teams[b].pos-teams[a].pos);
+ order.forEach((k,i)=>teams[k].rank=i&&teams[order[i-1]].pos===teams[k].pos?teams[order[i-1]].rank:i+1);
+ const me=player&&list.find(([,p])=>p===player),mine=me?squad.get(me[0]):null;
+ return {version:2,kind:'relay',active:f.active,phase:f.phase,index:f.index,length:len,squads:f.squads,teams,submitted,title,text,options,
+  ...(!open?{correct,why}:{}),streaks:streaks.sort((a,b)=>b.streak-a.streak).slice(0,8),
+  ...(player?{team:mine,mates:crew[mine]?.map(p=>p.name)||[],choice:player.fieldAnswers?.[f.index]??null,...(end?{personal:records.find(r=>r.name===player.name)}:{})}:{}),
+  ...(end&&teacher?{records}:{}),...(teacher&&room.fieldPast?.length?{past:room.fieldPast}:{})};
 }

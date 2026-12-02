@@ -43,14 +43,14 @@ export function roleCard(index,role=roleOf(index)){
 export const flagCount = news.length;
 export const questions = [
  ...news.map((_,k)=>({who:'뉴스 '+(k+1),news:true})),
- {who:"OX 달리기 1",ox:true,text:"물가가 오르면 같은 돈으로 살 수 있는 양이 줄어든다.",options:["O","X"],answer:0,why:"물가가 오르면 화폐의 가치(구매력)가 떨어져. 같은 돈으로 살 수 있는 양이 줄어."},
+ {who:"OX 달리기 1",ox:true,text:"물가가 오르면 같은 돈으로 살 수 있는 양이 줄어든다.",options:["O","X"],answer:0,why:"물가가 오르면 물건값이 비싸져서 같은 돈으로 살 수 있는 양이 줄어. 이걸 '돈의 가치가 떨어졌다'고 해."},
  {who:"OX 달리기 2",ox:true,text:"물가가 오르면 돈을 빌려준 사람이 유리해진다.",options:["O","X"],answer:1,why:"돌려받는 돈의 실질 가치가 낮아져서 빌려준 사람은 불리해. 유리한 쪽은 빌린 사람이야."},
  {who:"OX 달리기 3",ox:true,text:"월급이 5% 올랐는데 물가가 8% 올랐다면, 실제로 살 수 있는 양은 늘어난 것이다.",options:["O","X"],answer:1,why:"월급이 물가보다 덜 올랐어. 월급 액수는 커졌지만 살 수 있는 양은 줄었어."},
  {who:"OX 달리기 4",ox:true,text:"물가가 오를 때는 현금·예금보다 집이나 땅 같은 실물 자산을 가진 사람이 유리하다.",options:["O","X"],answer:0,why:"물가가 오르면 화폐 가치는 떨어지고 실물 자산의 가격은 함께 오르는 경향이 있어."},
  {who:"OX 달리기 5",ox:true,text:"물가가 오르면 화폐의 가치는 올라간다.",options:["O","X"],answer:1,why:"같은 돈으로 살 수 있는 양이 줄어드니 화폐의 가치는 떨어져."},
  {who:"OX 달리기 6",ox:true,text:"물가가 오르면 매달 정해진 연금으로 생활하는 사람은 불리해진다.",options:["O","X"],answer:0,why:"받는 금액은 그대로인데 물가가 오르면 살 수 있는 양이 줄어."},
  {who:"OX 달리기 7",ox:true,text:"예금 이자가 3%이고 물가가 5% 올랐다면, 예금으로 살 수 있는 양은 늘어난다.",options:["O","X"],answer:1,why:"이자보다 물가가 더 많이 올라서 예금으로 살 수 있는 양은 줄어."},
- {who:"OX 달리기 8",ox:true,text:"물가가 10% 오르고 월급도 10% 올랐다면, 살 수 있는 양은 그대로다.",options:["O","X"],answer:0,why:"월급과 물가가 같은 비율로 오르면 실질 구매력은 변하지 않아."}
+ {who:"OX 달리기 8",ox:true,text:"물가가 10% 오르고 월급도 10% 올랐다면, 살 수 있는 양은 그대로다.",options:["O","X"],answer:0,why:"월급이 오른 만큼 물건값도 올랐으니, 월급으로 살 수 있는 양은 그대로야."}
 ];
 export const flagOptions=["청기 · 유리해","백기 · 불리해"];
 export function publicQuestion(i){
@@ -62,5 +62,5 @@ export const answerOf=i=>questions[i].news?roleCard(i).answer:questions[i].answe
 export const practice=[
  {who:'연습 · 나는 장바구니를 든 사람',text:'가진 돈은 만 원 그대로, 물가 5% 상승. 나에게 유리할까, 불리할까?',quiz:false,options:['청기 · 유리해','백기 · 불리해'],correct:1,why:'같은 만 원으로 장바구니에 담을 수 있는 물건이 줄어서 불리해.'},
  {who:'연습 · 나는 월급 받는 사람',text:'월급 12% 인상, 물가 3% 상승. 나에게 유리할까, 불리할까?',quiz:false,options:['청기 · 유리해','백기 · 불리해'],correct:0,why:'소득이 물가보다 빠르게 늘어서 물건과 서비스를 더 많이 살 수 있어.'},
- {who:'돈으로 살 수 있는 양',text:'물건을 살 수 있는 돈의 힘을 무엇이라고 할까?',quiz:true,options:['이자율','구매력','판매량'],correct:1,why:'구매력은 일정한 돈으로 재화와 서비스를 얼마나 살 수 있는지 나타내.'}
+ {who:'돈으로 살 수 있는 양',text:'물가가 오르면 1만 원으로 살 수 있는 물건의 양은?',quiz:true,options:['늘어나','줄어들어','그대로야'],correct:1,why:'물건값이 올라서 같은 1만 원으로 살 수 있는 양이 줄어. 이걸 \'돈의 가치가 떨어졌다\'고 해.'}
 ];
