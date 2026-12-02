@@ -1,6 +1,6 @@
-import {festivalChange,festivalView,teamOf} from './festival.js?v=mx5tkkdp';
-import {animals,animalId} from './animals.js?v=mx5tkkdp';
-import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=mx5tkkdp';
+import {festivalChange,festivalView,teamOf} from './festival.js?v=mx65hrx9';
+import {animals,animalId} from './animals.js?v=mx65hrx9';
+import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=mx65hrx9';
 export class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const deny=()=>{throw new GameError("입장 정보를 확인해 줘.",403)};
 function cleanName(room,raw,self){
@@ -33,7 +33,7 @@ export function ranked(room,before=Infinity){
 export function mutate(room,action,body,token,now){
  room.players||={};
  const i=room.index;
- if(action.startsWith('field'))return festivalChange(room,action,body,token);
+ if(action.startsWith('field'))return festivalChange(room,action,body,token,now);
  if(room.festival?.active&&!['rank','join','timer',...teacherTools].includes(action))throw new GameError('팀 박 터뜨리기가 진행 중이야.');
  if(action==='join'){
    if(room.players[token])return;

@@ -1,5 +1,5 @@
-import {GameError} from './engine.js?v=mx5tkkdp';
-import {gradeThrow} from './throw-rules.js?v=mx5tkkdp';
+import {GameError} from './engine.js?v=mx65hrx9';
+import {gradeThrow} from './throw-rules.js?v=mx65hrx9';
 const events=[
  ['운동회 간식권','작년에는 1,000원짜리 간식권으로 주먹밥을 2개 샀어. 올해 한 개가 1,000원이 됐다면 간식권으로 살 수 있는 주먹밥은?',['늘었어','줄었어','같아'],1,'같은 간식권으로 살 수 있는 주먹밥이 2개에서 1개로 줄었어.'],
  ['응원단의 예금','예금 이자는 3%, 물가 상승률은 1%였어. 1년 뒤 이 예금으로 살 수 있는 양은?',['늘었어','줄었어','그대로야'],0,'예금 잔액이 물가보다 더 빠르게 늘었어.'],
@@ -43,7 +43,7 @@ function squadsOf(room){
  return out;
 }
 export function teamOf(p){return p.team===0||p.team===1?p.team:(p.seat??0)%2}
-export function festivalChange(room,action,b,token){
+export function festivalChange(room,action,b,token,now=Date.now()){
  const f=room.festival,owner=room.owner===token,events=eventsOf(f);
  if(action==='fieldAnswer'){
   const p=room.players[token];
@@ -76,7 +76,8 @@ export function festivalChange(room,action,b,token){
    // 계주: 팀 수는 choice로 받는다(2~6, 기본 4).
    const n=Math.min(6,Math.max(2,Number.isInteger(b.choice)?b.choice:4)),roster={};
    bySeat(room).forEach(([t],i)=>roster[t]=i%n);
-   room.festival={version:2,kind:'relay',squads:n,roster,active:true,index:0,phase:'open',goal:0};return;
+   // legs: 속도가 바뀐 시각과 팀별 속도. 시작할 땐 모두 기본 속도 1로 달린다.
+   room.festival={version:2,kind:'relay',squads:n,roster,legs:[{at:now,speeds:Array(n).fill(1)}],active:true,index:0,phase:'open',goal:0};return;
   }
   room.festival={version:2,...(b.kind==='tug'?{kind:'tug'}:{}),active:true,index:0,phase:'open',goal:0};return;
  }
@@ -84,11 +85,13 @@ export function festivalChange(room,action,b,token){
  if(action==='fieldReturn'&&f.phase==='end'){f.active=false;return;}
  if(f.phase==='open'&&['fieldReveal','fieldEnd'].includes(action)){
   if(!f.goal)f.goal=Math.max(2,Math.ceil(Object.keys(room.players).length/2));
-  f.phase=action==='fieldReveal'?'reveal':'end';return;
+  f.phase=action==='fieldReveal'?'reveal':'end';
+  if(f.kind==='relay'){if(f.phase==='reveal')relaySpeedUp(room,now);else f.endAt=now}
+  return;
  }
- if(action==='fieldEnd'){f.phase='end';return;}
+ if(action==='fieldEnd'){f.phase='end';if(f.kind==='relay')f.endAt=now;return;}
  if(action==='fieldNext'&&f.phase==='reveal'){
-  if(f.index+1===events.length)f.phase='end';
+  if(f.index+1===events.length){f.phase='end';if(f.kind==='relay')f.endAt=now}
   else{f.phase='open';f.index++;}
  }
 }
@@ -150,41 +153,44 @@ function rallyView(room, player, teacher) {
   ...(end&&teacher?{records}:{}),...(teacher&&room.fieldPast?.length?{past:room.fieldPast}:{}),...(room.show?{leaders:[...records].sort((a,b)=>b.hits-a.hits||b.correct-a.correct).slice(0,5).map(r=>({name:r.name,hits:r.hits}))}:{})};
 }
 
-// 계주 화면 데이터. 팀 위치(pos)는 0~100(결승선). 문제마다 팀 정답 비율로 1~3칸 전진, 한 경기 최대 3칸×문항 수.
+// 계주: 정답을 공개할 때마다 팀 속도를 다시 정한다. 속도 = 1 + 2 × (이번 문제 팀 정답 비율). 인원이 달라도 공평.
+const LAP_MS=30000; // 속도 1이면 한 바퀴 30초
+function relaySpeedUp(room,now){
+ const f=room.festival,squad=squadsOf(room),right=Array(f.squads).fill(0),size=Array(f.squads).fill(0),answer=relayEvents[f.index][3];
+ for(const [t,p] of Object.entries(room.players||{})){const k=squad.get(t);size[k]++;if(p.fieldAnswers?.[f.index]===answer)right[k]++}
+ (f.legs||=[]).push({at:now,round:f.index,speeds:right.map((r,k)=>Math.round((1+2*r/Math.max(1,size[k]))*100)/100)});
+}
+// 달린 바퀴 수: 속도가 바뀐 구간마다 (속도 × 시간)을 더한다. 화면도 같은 식으로 매 순간 계산한다.
+export function relayLaps(legs,k,t){
+ let d=0;for(let i=0;i<legs.length;i++){const a=legs[i].at,b=Math.min(t,legs[i+1]?.at??t);if(b>a)d+=legs[i].speeds[k]*(b-a)}
+ return d/LAP_MS;
+}
 function relayView(room,player,teacher){
  const f=room.festival,len=relayEvents.length,[title,text,options,correct,why]=relayEvents[f.index];
  const open=f.phase==='open',end=f.phase==='end',last=open?f.index-1:f.index,squad=squadsOf(room),list=bySeat(room);
- const teams=Array.from({length:f.squads},(_,k)=>({name:relayNames[k],members:0,hits:0,roundHits:0,pos:0,prev:0,gain:0,ratio:null,runner:null,next:null}));
+ const legs=(f.legs||[]).map(l=>({at:l.at,round:l.round??null,speeds:l.speeds}));
+ const teams=Array.from({length:f.squads},(_,k)=>({name:relayNames[k],members:0,hits:0,runner:null,speed:legs.at(-1)?.speeds[k]??1}));
  const crew=teams.map(()=>[]),records=[],streaks=[];
  let submitted=0;
  for(const [t,p] of list){
-  const k=squad.get(t),team=teams[k],answers=p.fieldAnswers||{};
-  team.members++;crew[k].push(p);
+  const k=squad.get(t),answers=p.fieldAnswers||{};
+  teams[k].members++;crew[k].push(p);
   if(answers[f.index]!=null)submitted++;
   let right=0,total=0,streak=0;
-  for(let r=0;r<=last;r++){
-   const v=answers[r];if(v!=null)total++;
-   if(v!=null&&v===relayEvents[r][3]){right++;streak++}else streak=0;
-  }
-  team.hits+=right;
+  for(let r=0;r<=last;r++){const v=answers[r];if(v!=null)total++;if(v!=null&&v===relayEvents[r][3]){right++;streak++}else streak=0}
+  teams[k].hits+=right;
   records.push({name:p.name,team:k,correct:right,total,perfect:0,hits:right});
   if(!open&&streak>=2)streaks.push({name:p.name,team:k,streak});
  }
- const step=units=>units/(3*len)*100;
- for(let r=0;r<=last;r++)teams.forEach((team,k)=>{
-  const right=crew[k].filter(p=>p.fieldAnswers?.[r]===relayEvents[r][3]).length,ratio=right/Math.max(1,crew[k].length),gain=step(1+2*ratio);
-  if(r===last&&!open){team.prev=team.pos;team.gain=gain;team.ratio=ratio;team.roundHits=right}
-  team.pos+=gain;
- });
- teams.forEach((team,k)=>{
-  const c=crew[k],who=i=>c.length?{name:c[i%c.length].name,animal:c[i%c.length].animal}:null;
-  team.pos=Math.round(team.pos*10)/10;team.prev=Math.round(team.prev*10)/10;
-  team.runner=who(f.index);team.next=f.index+1<len?who(f.index+1):null;
- });
- const order=teams.map((t,k)=>k).sort((a,b)=>teams[b].pos-teams[a].pos);
- order.forEach((k,i)=>teams[k].rank=i&&teams[order[i-1]].pos===teams[k].pos?teams[order[i-1]].rank:i+1);
+ // 주자는 문제마다 팀원이 자리 순서대로 돌아가며 맡는다(바통 터치).
+ teams.forEach((team,k)=>{const c=crew[k];team.runner=c.length?{name:c[f.index%c.length].name,animal:c[f.index%c.length].animal}:null});
+ if(end&&f.endAt){
+  teams.forEach((team,k)=>team.laps=Math.round(relayLaps(f.legs||[],k,f.endAt)*100)/100);
+  const order=teams.map((t,k)=>k).sort((a,b)=>teams[b].laps-teams[a].laps);
+  order.forEach((k,i)=>teams[k].rank=i&&teams[order[i-1]].laps===teams[k].laps?teams[order[i-1]].rank:i+1);
+ }
  const me=player&&list.find(([,p])=>p===player),mine=me?squad.get(me[0]):null;
- return {version:2,kind:'relay',active:f.active,phase:f.phase,index:f.index,length:len,squads:f.squads,teams,submitted,title,text,options,
+ return {version:2,kind:'relay',active:f.active,phase:f.phase,index:f.index,length:len,squads:f.squads,teams,legs,endAt:f.endAt??null,lapMs:LAP_MS,submitted,title,text,options,
   ...(!open?{correct,why}:{}),streaks:streaks.sort((a,b)=>b.streak-a.streak).slice(0,8),
   ...(player?{team:mine,mates:crew[mine]?.map(p=>p.name)||[],choice:player.fieldAnswers?.[f.index]??null,...(end?{personal:records.find(r=>r.name===player.name)}:{})}:{}),
   ...(end&&teacher?{records}:{}),...(teacher&&room.fieldPast?.length?{past:room.fieldPast}:{})};

@@ -1,4 +1,4 @@
-import {gradeThrow} from './throw-rules.js?v=mx5tkkdp';
+import {gradeThrow} from './throw-rules.js?v=mx65hrx9';
 const challenges=[
  {title:'분식집 앞에서',text:'용돈은 한 달에 만 원으로 그대로야. 간식값이 전반적으로 오르면 내 용돈으로 살 수 있는 양은?',options:['줄어들어','늘어나','그대로야'],correct:0,why:'돈의 액수가 같아도 가격이 오르면 같은 돈으로 살 수 있는 양은 줄어.'},
  {title:'방송부의 약속',text:'방송부가 오늘 3만 원을 빌리고 한 달 뒤 똑같이 3만 원을 갚기로 했어. 그사이 예상보다 물가가 오르면 누구에게 유리할까?',options:['돈을 빌려준 사람','돈을 빌린 방송부'],correct:1,why:'돌려줄 3만 원으로 살 수 있는 양이 줄어들어. 빌린 방송부의 실질적인 상환 부담이 작아져.'},

@@ -1,4 +1,4 @@
-import {animalSprite} from './animals.js?v=mx5tkkdp';
+import {animalSprite} from './animals.js?v=mx65hrx9';
 const teams=['청팀','홍팀'];
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const seen=new Set();
@@ -45,7 +45,7 @@ function pastGames(f){
 export function fieldRecords(f){
  if(f.kind==='relay'){
   const rows=(f.records||[]).map(r=>'<tr><td>'+escapeText(r.name)+'</td><td>'+escapeText(f.teams[r.team]?.name)+'</td><td>'+r.correct+' / '+r.total+'</td></tr>').join('');
-  return '<section class="panel results-sheet"><h2>계주 기록 · '+fieldResult(f)+'</h2><p>'+[...f.teams].sort((a,b)=>a.rank-b.rank).map(t=>t.rank+'등 '+escapeText(t.name)).join(' · ')+'</p>'+(rows?'<details><summary>학생별 기록 보기</summary><div class="tablewrap"><table><thead><tr><th>이름</th><th>팀</th><th>정답/제출</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>':'')+pastGames(f)+'</section>';
+  return '<section class="panel results-sheet"><h2>계주 기록 · '+fieldResult(f)+'</h2><p>'+[...f.teams].sort((a,b)=>a.rank-b.rank).map(t=>t.rank+'등 '+escapeText(t.name)+' '+(t.laps??0).toFixed(1)+'바퀴').join(' · ')+'</p>'+(rows?'<details><summary>학생별 기록 보기</summary><div class="tablewrap"><table><thead><tr><th>이름</th><th>팀</th><th>정답/제출</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>':'')+pastGames(f)+'</section>';
  }
  if(f.version===2){
   const summary='<h2>'+(f.kind==='tug'?'줄다리기':'박 터뜨리기')+' 기록 · '+fieldResult(f)+'</h2><p>'+(f.kind==='tug'?'청팀 정답 '+f.teams[0].hits+'개 · 홍팀 정답 '+f.teams[1].hits+'개':'청팀 '+f.teams[0].hits+'점 · 홍팀 '+f.teams[1].hits+'점')+'</p>';

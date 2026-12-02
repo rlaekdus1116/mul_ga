@@ -195,74 +195,6 @@ h1,h2,h3{word-break:keep-all}
 @media(max-height:620px){.rally-game.can-throw:not(.teacher-match):not(.solo-match) .solution p{display:none}.rally-game.can-throw:not(.teacher-match):not(.solo-match) .match-panel{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}.rally-game.can-throw:not(.teacher-match):not(.solo-match) .match-panel h2,.rally-game.can-throw:not(.teacher-match):not(.solo-match) .solution{margin:0}}
 @media(max-height:620px){.rally-game.can-throw:not(.teacher-match):not(.solo-match) .solution p{display:none}.rally-game.can-throw:not(.teacher-match):not(.solo-match) .match-panel{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}.rally-game.can-throw:not(.teacher-match):not(.solo-match) .match-panel h2,.rally-game.can-throw:not(.teacher-match):not(.solo-match) .solution{margin:0}.tug-meter{top:2%}}
 .big-stage .tug-team.side-0,.big-stage .tug-team.side-1{flex:1}
-/* ===== 계주 (web/relay.js) ===== */
-.relay-game{display:flex;flex-direction:column;background:#fffbea;border:3px solid #184948;border-radius:22px;overflow:hidden;min-height:calc(100dvh - 96px)}
-.relay-game .match-bar{gap:12px}
-.relay-mine{margin-left:auto;display:flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 3px 0 #0003}
-.relay-mine small{font-size:13px;opacity:.9}.relay-mine b{font-size:clamp(18px,2.4vw,26px)}.relay-mine[hidden]{display:none}
-.relay-game .match-expand{margin-left:auto}
-.relay-game.teacher .match-expand{margin-left:10px}
-.relay-track{position:relative;flex:1;min-height:clamp(260px,46vh,900px);display:flex;flex-direction:column;background:url(sports-field.webp) center 62%/cover;padding:6px 0}
-.relay-track:before{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff26,#0000 30%)}
-.relay-lanes{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 10px}
-.relay-lane{position:relative;flex:1;max-height:120px;min-height:44px;display:flex;align-items:stretch;gap:8px}
-.lane-tag{flex:0 0 clamp(72px,11vw,130px);display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:12px;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 3px 0 #0003;line-height:1.1}
-.lane-tag b{font-size:clamp(15px,2vw,24px)}.lane-tag small{font-size:clamp(11px,1.2vw,14px);opacity:.92}
-.lane-run{position:relative;flex:1;border-radius:10px;background:repeating-linear-gradient(90deg,#c9573f 0 10%,#c04f38 10% 20%);border-top:3px solid #fff;border-bottom:3px solid #fff;box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--c) 14%,transparent)}
-.relay-lane.mine .lane-run{outline:4px solid #ffd447;outline-offset:2px}
-.relay-lane.mine .lane-tag{outline:4px solid #ffd447}
-.start-line{position:absolute;left:3%;top:0;bottom:0;width:4px;background:#fff}
-.finish-line{position:absolute;right:4%;top:0;bottom:0;width:clamp(10px,1.4vw,18px);background:conic-gradient(#222 25%,#fff 0 50%,#222 0 75%,#fff 0) 0 0/10px 10px;border:2px solid #fff}
-.relay-runner{position:absolute;bottom:4%;left:0;height:118%;margin-left:3%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;z-index:2;will-change:left}
-.relay-runner img{height:82%;width:auto;filter:drop-shadow(0 3px 2px #0005);transform-origin:50% 100%}
-.relay-runner .who{position:absolute;bottom:-4px;left:50%;translate:-50% 0;white-space:nowrap;background:#0009;color:#fff;border-radius:8px;padding:0 7px;font-size:clamp(11px,1.3vw,15px)}
-.relay-runner .baton{position:absolute;right:-4px;top:46%;width:clamp(8px,1vw,12px);height:clamp(22px,3vh,32px);border-radius:4px;background:#ffd447;border:2px solid #7a5a12;rotate:20deg}
-.relay-runner .speed{position:absolute;top:-6px;left:100%;white-space:nowrap;background:#fff;color:#184948;border:2px solid var(--c,#184948);border-radius:999px;padding:0 8px;font-size:clamp(12px,1.4vw,17px)}
-.relay-runner .speed[hidden]{display:none}
-.relay-runner.running img{animation:relay-bob .22s ease-in-out infinite alternate}
-.relay-runner.running:after{content:"";position:absolute;left:-30%;bottom:2%;width:40%;height:18%;border-radius:50%;background:#e8c79a;opacity:.8;filter:blur(2px);animation:relay-dust .3s linear infinite}
-@keyframes relay-bob{from{transform:translateY(0) rotate(4deg)}to{transform:translateY(-12%) rotate(12deg)}}
-@keyframes relay-dust{from{transform:scale(.6);opacity:.8}to{transform:translateX(-60%) scale(1.4);opacity:0}}
-.lane-rank{position:absolute;right:calc(4% + 22px);top:50%;translate:0 -50%;z-index:1;background:#fff;color:#184948;border-radius:999px;padding:2px 12px;font-size:clamp(15px,2vw,24px);box-shadow:0 3px 0 #0003}
-.lane-rank.gold{background:#ffd447;color:#5a3d00}.lane-rank[hidden]{display:none}
-.relay-flash{position:relative;z-index:3;margin:0 10px 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;border-radius:12px;background:#fff3c4;border:3px solid #e5533d}
-.relay-flash[hidden]{display:none}
-.relay-flash strong{background:#e5533d;color:#fff;border-radius:8px;padding:1px 10px;font-size:15px}
-.relay-flash i{font-style:normal;background:#fff;border:2px solid var(--c);border-radius:999px;padding:2px 12px;font-size:clamp(14px,1.6vw,19px)}.relay-flash i b{color:#c2352a}
-.relay-track .qpop{position:absolute;inset:0;z-index:300}
-.relay-panel{padding:10px 16px 12px;display:grid;gap:8px;background:#fffbea}
-.relay-answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.relay-answers button{min-height:clamp(54px,9vh,80px);border-radius:16px;border:3px solid #21685d;background:#fff;color:#184948;font-size:clamp(18px,2.4vw,26px);box-shadow:0 4px 0 #21685d55}
-.relay-answers button:active{translate:0 3px;box-shadow:none}
-.relay-options{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style-position:inside}.relay-options li{flex:1;min-width:140px;text-align:center;padding:8px 10px;border-radius:12px;background:#eff6e9;border:2px solid #aabfaf;font-size:clamp(16px,1.8vw,24px)}
-.relay-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.relay-actions .gold{font-size:clamp(17px,1.8vw,22px);padding:12px 24px;border-radius:14px}
-.relay-links{display:flex;gap:16px}.relay-links .linkish{background:none;border:0;padding:0;text-decoration:underline;color:#184948;font-size:15px}
-.relay-note{margin:0;font-size:14px;color:#566444}
-.relay-panel .solution{margin:0;padding:8px 14px;border-radius:14px;background:#e4f2e2}.relay-panel .solution.no{background:#fdecea}.relay-panel .solution b{font-size:clamp(16px,2vw,21px)}.relay-panel .solution p{margin:2px 0 0}
-.relay-wait{margin:0;padding:10px 14px;border-radius:14px;background:#eef3ff;font-size:clamp(15px,1.8vw,19px)}
-.relay-mates{margin:0;font-size:14px;color:#3d4c3f}.relay-mates b{background:#184948;color:#fff;border-radius:6px;padding:0 6px;margin-right:4px}
-.relay-podium{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}.relay-podium li{padding:6px 14px;border-radius:12px;background:var(--c);color:#fff;font-size:clamp(16px,2vw,22px)}.relay-podium li:first-child{outline:4px solid #ffd447;font-size:clamp(20px,2.6vw,30px)}
-.relay-result h2{margin:0;font-size:clamp(24px,3.4vw,40px);color:#184948}.relay-result p{margin:0}
-.squadpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0}.squadpick b{margin-right:4px}
-.squadpick button{border:2px solid #21685d;background:#fff;color:#21685d;border-radius:10px;padding:6px 10px}.squadpick button[aria-pressed=true]{background:#21685d;color:#fff}
-.squadpick small{flex-basis:100%;color:#566444}
-/* 학생: 경기 중엔 화면 한 장에 고정 */
-.relay-game:not(.teacher){position:fixed;inset:0;z-index:100;border:0;border-radius:0;min-height:0;height:100dvh}
-.relay-game:not(.teacher) .relay-track{min-height:0}
-.relay-game:not(.teacher) .match-bar{min-height:0;padding:6px 14px}.relay-game:not(.teacher) .match-bar h1{font-size:clamp(18px,3.6vh,30px)}
-.relay-game:not(.teacher) .match-q{padding:8px 16px}.relay-game:not(.teacher) .match-q p{font-size:clamp(18px,3.2vh + .6vw,30px);margin:0}
-.relay-game:not(.teacher) .relay-panel{max-height:40dvh;overflow:auto;padding:8px 14px}
-.in-rally:has(.relay-game:not(.teacher)){overflow:hidden}
-/* 교사 전체화면 */
-.rally-focus .relay-game{position:fixed;inset:0;z-index:100;border:0;border-radius:0;min-height:0;height:100dvh}
-.rally-focus .relay-track{min-height:0}
-@media(max-height:620px){.relay-flash strong{display:none}.relay-lane{min-height:34px}.relay-game:not(.teacher) .relay-mates{display:none}}
-@media(prefers-reduced-motion:reduce){.relay-runner.running img,.relay-runner.running:after{animation:none}}
-.relay-track{overflow:hidden}
-.relay-runner .speed{top:22%;left:calc(100% + 14px)}
-.relay-lane{max-height:clamp(90px,20vh,200px)}
-.lane-run{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--c) 26%,transparent)}
-.relay-actions .gold,.relay-track .qpop .gold{background:#ffd447;color:#2b2a14;border:3px solid #b8901a;box-shadow:0 4px 0 #b8901a}
 /* 두 팀이 서로 마주 보게: 왼쪽 팀은 오른쪽을, 오른쪽 팀은 왼쪽(가운데)을 본다. */
 .rally-game:not(.solo-match) .stadium-lane.side-0 .throwers{justify-content:flex-start}
 .rally-game:not(.solo-match) .stadium-lane.side-1 .throwers{justify-content:flex-end}
@@ -278,4 +210,63 @@ h1,h2,h3{word-break:keep-all}
 .tug-rope:before{bottom:57%;height:13px;background:repeating-linear-gradient(115deg,#7a4e22 0 8px,#a8743c 8px 14px);border:2px solid #fff3d6;box-shadow:0 3px 3px #0005}
 .rally-game:not(.solo-match) .stadium-lane.side-0 .throwers{padding-left:9%}.rally-game:not(.solo-match) .stadium-lane.side-1 .throwers{padding-right:9%}
 .tug-rope:before{bottom:var(--hand,47%);translate:0 50%}
-.relay-runner .baton{right:-2px;top:50%;rotate:70deg}
+
+/* ===== 계주 (web/relay.js): 타원 트랙, 팀마다 한 명씩 계속 달린다 ===== */
+.relay-on{overflow:hidden}
+.relay-game{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#fffbea;height:100dvh}
+.relay-game .match-bar{gap:12px;padding:6px 16px;min-height:0}.relay-game .match-bar h1{font-size:clamp(20px,3.6vh,32px)}
+.relay-mine{margin-left:auto;display:flex;align-items:center;gap:8px;padding:5px 16px;border-radius:999px;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 3px 0 #0003}
+.relay-mine small{font-size:13px;opacity:.9}.relay-mine b{font-size:clamp(18px,2.4vw,26px)}.relay-mine[hidden]{display:none}
+.relay-game .match-expand{margin-left:auto}.relay-game .relay-mine:not([hidden])+.match-expand{margin-left:10px}
+.relay-game .match-q{padding:6px 16px}.relay-game .match-q p{margin:0;font-size:clamp(18px,3vh + .5vw,30px)}.relay-game .match-q[hidden]{display:none}
+.relay-stadium{position:relative;flex:1;min-height:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 120%,#6dbb6a,#3f8f4c 70%);overflow:hidden}
+.relay-box{position:relative}
+.relay-svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 0 #0002)}
+.relay-runners{position:absolute;inset:0;pointer-events:none}
+.relay-runner{position:absolute;height:19%;aspect-ratio:.82;translate:-50% -88%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.relay-runner img{height:100%;width:auto;filter:drop-shadow(0 4px 2px #0006);transform-origin:50% 100%;animation:relay-run .26s ease-in-out infinite alternate}
+.relay-runner.left img{scale:-1 1}
+.relay-runner:before{content:"";position:absolute;bottom:-3%;left:15%;right:15%;height:12%;border-radius:50%;background:var(--c);opacity:.85;border:2px solid #fff}
+.relay-runner.mine:before{background:#ffd447;border-color:var(--c);box-shadow:0 0 0 4px #ffd44799}
+.relay-runner .who{position:absolute;top:100%;margin-top:4px;white-space:nowrap;background:var(--c);color:#fff;border:2px solid #fff;border-radius:999px;padding:0 9px;font-size:clamp(11px,1.5vh,16px)}
+.relay-runner.mine .who{background:#ffd447;color:#2b2a14;border-color:var(--c)}
+.relay-runner .speed{position:absolute;bottom:100%;white-space:nowrap;background:#fff;color:#184948;border:2px solid var(--c);border-radius:999px;padding:0 8px;font-size:clamp(11px,1.5vh,16px)}
+.relay-runner .bubble{position:absolute;bottom:calc(100% + 1.6em);white-space:nowrap;background:#184948;color:#fff;border-radius:12px;padding:3px 12px;font-size:clamp(14px,2.2vh,22px);animation:relay-pop .4s ease-out}
+.relay-runner .bubble.up{background:#e5533d;box-shadow:0 0 0 3px #fff,0 4px 0 #0003}.relay-runner .bubble[hidden]{display:none}
+.relay-runner.fast img{animation-duration:.17s}
+.relay-runner.fast:after{content:"";position:absolute;bottom:8%;width:60%;height:40%;right:70%;background:repeating-linear-gradient(0deg,#fff0 0 6px,#ffffffcc 6px 9px);opacity:.8;animation:relay-lines .25s linear infinite}
+.relay-runner.left.fast:after{right:auto;left:70%}
+.relay-runner.blaze img{animation-duration:.12s;filter:drop-shadow(0 0 8px #ffb347) drop-shadow(0 4px 2px #0006)}
+.relay-runner.stopped img,.relay-runner.stopped:after{animation:none}.relay-runner.stopped:after{display:none}
+@keyframes relay-run{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-10%) rotate(5deg)}}
+@keyframes relay-lines{from{opacity:.9;translate:0 0}to{opacity:.2;translate:-30% 0}}
+@keyframes relay-pop{from{scale:.3}to{scale:1}}
+.relay-board{position:absolute;left:33%;right:33%;top:30%;bottom:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;text-shadow:0 2px 0 #0005}
+.relay-board h2{margin:0;font-size:clamp(14px,2.6vh,26px)}
+.relay-board ol{margin:0;padding:0;list-style:none;display:grid;gap:3px;width:100%}
+.relay-board li{display:flex;align-items:center;gap:8px;padding:2px 10px;border-radius:999px;background:#ffffffe6;color:#184948;text-shadow:none;font-size:clamp(11px,1.9vh,19px);border-left:10px solid var(--c)}
+.relay-board li.mine{outline:3px solid #ffd447}.relay-board li b{min-width:2.6em}.relay-board li i{font-style:normal;flex:1}
+.ended .relay-board h2{font-size:clamp(22px,5vh,48px);color:#ffd447}
+.relay-flash{position:absolute;z-index:600;left:2%;right:2%;top:2%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.relay-flash[hidden]{display:none}
+.relay-flash strong{background:#e5533d;color:#fff;border-radius:8px;padding:1px 10px;font-size:15px;border:2px solid #fff}
+.relay-flash i{font-style:normal;background:#fff;border:3px solid var(--c);border-radius:999px;padding:2px 12px;font-size:clamp(14px,2.2vh,20px);box-shadow:0 3px 0 #0003}.relay-flash i b{color:#c2352a}
+.relay-stadium .qpop{position:absolute;inset:0;z-index:700}
+.relay-panel{padding:8px 16px 10px;display:grid;gap:6px;background:#fffbea;max-height:36dvh;overflow:auto}
+.relay-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.relay-answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.relay-answers button{min-height:clamp(52px,9vh,80px);border-radius:16px;border:3px solid #21685d;background:#fff;color:#184948;font-size:clamp(18px,2.4vw,26px);box-shadow:0 4px 0 #21685d55}
+.relay-answers button:active{translate:0 3px;box-shadow:none}
+.relay-options{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style-position:inside;flex:1}.relay-options li{flex:1;min-width:120px;text-align:center;padding:6px 10px;border-radius:12px;background:#eff6e9;border:2px solid #aabfaf;font-size:clamp(15px,1.8vw,22px)}
+.relay-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.relay-actions .gold,.relay-stadium .qpop .gold{font-size:clamp(17px,1.8vw,22px);padding:10px 22px;border-radius:14px;background:#ffd447;color:#2b2a14;border:3px solid #b8901a;box-shadow:0 4px 0 #b8901a}
+.relay-links{display:flex;gap:16px}.relay-links .linkish{background:none;border:0;padding:0;text-decoration:underline;color:#184948;font-size:15px}
+.relay-panel .solution{flex:1;margin:0;padding:6px 14px;border-radius:14px;background:#e4f2e2}.relay-panel .solution.no{background:#fdecea}.relay-panel .solution b{font-size:clamp(16px,2vw,21px)}.relay-panel .solution p{margin:2px 0 0}
+.relay-wait{margin:0;padding:10px 14px;border-radius:14px;background:#eef3ff;font-size:clamp(15px,1.8vw,19px)}
+.relay-mates{margin:0;font-size:14px;color:#3d4c3f}.relay-mates b{background:#184948;color:#fff;border-radius:6px;padding:0 6px;margin-right:4px}
+.relay-result h2{margin:0;font-size:clamp(24px,3.4vw,40px);color:#184948}.relay-result p{margin:0}
+.squadpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0}.squadpick b{margin-right:4px}
+.squadpick button{border:2px solid #21685d;background:#fff;color:#21685d;border-radius:10px;padding:6px 10px}.squadpick button[aria-pressed=true]{background:#21685d;color:#fff}
+.squadpick small{flex-basis:100%;color:#566444}
+@media(max-height:620px){.relay-flash strong{display:none}.relay-game .relay-mates{display:none}}
+@media(prefers-reduced-motion:reduce){.relay-runner img,.relay-runner:after{animation:none!important}}
