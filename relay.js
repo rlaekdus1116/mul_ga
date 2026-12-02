@@ -1,14 +1,14 @@
 // 계주: 운동장 타원 트랙을 팀마다 캐릭터 한 명이 계속 달린다.
 // 정답을 공개할 때마다 그 팀 속도가 바뀐다(속도 = 1 + 2 × 팀 정답 비율). 위치는 서버가 준 legs와 현재 시각으로 계산하므로 모든 화면이 같다.
 // 화면은 다른 종목처럼 위 문제 띠 → 가운데 트랙 → 아래 답 버튼(학생)/진행 버튼(교사). 경기 중엔 화면 전체를 쓴다.
-import {animalSprite} from './animals.js?v=mx65qyor';
-import {cue} from './stadium-sound.js?v=mx65qyor';
-import {clock} from './backend.js?v=mx65qyor';
+import {animalSprite} from './animals.js?v=mx661nld';
+import {cue} from './stadium-sound.js?v=mx661nld';
+import {clock} from './backend.js?v=mx661nld';
 
 const colors=['#e5533d','#2f6fc0','#e2a91c','#2e9b57','#8a52c4','#ef7d1f'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// 트랙 크기(SVG 좌표). 직선은 x 300~700, 반원 중심 (300,260)·(700,260).
-const W=1000,H=520,X1=300,X2=700,CY=260,R_OUT=240,R_IN=118;
+// 트랙 크기(SVG 좌표). 직선은 x 300~700, 반원 중심 (300,335)·(700,335). 위쪽 직선 주자 머리가 잘리지 않게 위를 넉넉히 비움.
+const W=1000,H=600,X1=300,X2=700,CY=335,R_OUT=240,R_IN=118;
 const laneR=(k,n)=>R_OUT-(k+.5)*(R_OUT-R_IN)/n;
 // 출발선(아래 직선 가운데)에서 시작해 시계 반대 방향으로 한 바퀴.
 const lanePath=r=>`M500 ${CY+r} L${X2} ${CY+r} A${r} ${r} 0 0 0 ${X2} ${CY-r} L${X1} ${CY-r} A${r} ${r} 0 0 0 ${X1} ${CY+r} Z`;
@@ -38,7 +38,7 @@ export function createRelay(host,handler){
   for(let k=0;k<n;k++)g+='<path class="lane" d="'+lanePath(laneR(k,n))+'" fill="none" stroke="none"/>';
   svg.innerHTML=g;
   paths=[...svg.querySelectorAll('.lane')];lens=paths.map(p=>p.getTotalLength());
-  runners.innerHTML=f.teams.map((t,k)=>'<div class="relay-runner" data-k="'+k+'" style="--c:'+colors[k]+'"><span class="bubble" hidden></span><span class="speed"></span><img alt="" draggable="false"><span class="who"></span></div>').join('');
+  runners.innerHTML=f.teams.map((t,k)=>'<div class="relay-runner" data-k="'+k+'" style="--c:'+colors[k]+'"><span class="bubble" hidden></span><span class="speed"></span><span class="hearts"></span><img alt="" draggable="false"><span class="who"></span></div>').join('');
   fit();
  }
 
@@ -80,7 +80,10 @@ export function createRelay(host,handler){
    if(who){const src=animalSprite(who.animal,'pull');if(img.getAttribute('src')!==src)img.src=src}
    el.querySelector('.who').textContent=(k===mine?'우리 팀 · ':'')+(who?who.name:t.name);
    el.classList.toggle('mine',k===mine);
-   el.querySelector('.speed').textContent='×'+t.speed.toFixed(1);
+   el.querySelector('.speed').textContent='×'+t.speed.toFixed(1)+(t.cheers?'  ♥'+t.cheers:'');
+   // 응원이 새로 들어오면 그 팀 주자 위로 하트가 떠오른다
+   const more=t.cheers-(prev&&prev.index===f.index?prev.teams?.[k]?.cheers??0:0);
+   if(!first&&more>0)for(let h=0;h<Math.min(more,6);h++)setTimeout(()=>heart(el),h*140);
    el.classList.toggle('fast',t.speed>=2);el.classList.toggle('blaze',t.speed>=2.8);el.classList.toggle('stopped',end);
    // 공개 순간: 속도가 바뀐 팀에 말풍선
    const before=prev?.teams?.[k]?.speed;
@@ -112,8 +115,10 @@ export function createRelay(host,handler){
   const tag=(team,name,extra)=>'<i style="--c:'+colors[team]+'">'+esc(name)+(extra?' <small>'+extra+'</small>':'')+'</i>';
   return '<div class="relay-awards"><div><b>팀별 MVP</b>'+(a.mvp.map(m=>tag(m.team,m.name,f.teams[m.team].name+' · '+m.correct+'문제')).join('')||'<span>-</span>')+'</div>'+
    (a.fast?'<div><b>번개왕</b>'+tag(a.fast.team,a.fast.name,'평균 '+a.fast.sec.toFixed(1)+'초')+'</div>':'')+
-   (a.chain?'<div><b>연속 정답왕</b>'+tag(a.chain.team,a.chain.name,a.chain.streak+'연속')+'</div>':'')+'</div>';
+   (a.chain?'<div><b>연속 정답왕</b>'+tag(a.chain.team,a.chain.name,a.chain.streak+'연속')+'</div>':'')+
+   (a.cheer?'<div><b>응원상</b>'+tag(a.cheer.team,f.teams[a.cheer.team].name,'♥ '+a.cheer.total)+'</div>':'')+'</div>';
  }
+ function heart(el){const box=el.querySelector('.hearts'),h=document.createElement('i');h.textContent='♥';h.style.left=(20+Math.random()*60)+'%';h.style.setProperty('--dx',(Math.random()*40-20)+'px');box.append(h);setTimeout(()=>h.remove(),1600)}
  function teacherPanel(s,f){
   const links='<div class="relay-links"><button type="button" class="linkish" data-act="manage">학생 관리</button>'+(f.phase!=='end'?'<button type="button" class="linkish" data-act="fieldEnd">경기 마치기</button>':'')+'</div>';
   if(f.phase==='end')return awards(f)+'<div class="relay-row"><div class="relay-actions"><button type="button" class="gold" data-act="fieldReturn">수업으로 돌아가기</button></div>'+links+'</div>';
@@ -122,7 +127,8 @@ export function createRelay(host,handler){
   return '<div class="relay-row"><div class="solution"><b>정답 · '+esc(f.options[f.correct])+'</b><p>'+esc(f.why)+'</p></div><div class="relay-actions"><button type="button" class="gold" data-act="fieldNext">'+(last?'경기 끝내기':'다음 문제')+'</button></div>'+links+'</div>';
  }
  function studentPanel(f){
-  const mates=f.mates?.length?'<p class="relay-mates"><b>우리 팀</b> '+f.mates.map(n=>esc(n)).join(' · ')+'</p>':'';
+  const cheer=f.phase!=='end'?'<button type="button" class="relay-cheer" data-act="cheer"'+(f.cheered?' disabled':'')+'>'+(f.cheered?'응원 보냈어! ♥':'♥ 우리 팀 응원하기')+'</button>':'';
+  const mates='<div class="relay-foot">'+cheer+(f.mates?.length?'<p class="relay-mates"><b>우리 팀</b> '+f.mates.map(n=>esc(n)).join(' · ')+'</p>':'')+'</div>';
   if(f.phase==='end'){const my=f.teams[f.team];return '<div class="relay-result"><h2>'+esc(my.name)+' '+my.rank+'등!</h2><p>'+my.laps.toFixed(1)+'바퀴를 달렸어. 나는 '+(f.personal?.correct??0)+'문제를 맞혔어.</p></div>'+awards(f)+mates}
   if(f.phase==='open'){
    if(f.choice==null)return '<div class="relay-answers">'+f.options.map((o,i)=>'<button type="button" data-act="answer" data-v="'+i+'">'+esc(o)+'</button>').join('')+'</div>'+mates;

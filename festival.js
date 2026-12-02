@@ -1,5 +1,5 @@
-import {GameError} from './engine.js?v=mx65qyor';
-import {gradeThrow} from './throw-rules.js?v=mx65qyor';
+import {GameError} from './engine.js?v=mx661nld';
+import {gradeThrow} from './throw-rules.js?v=mx661nld';
 const events=[
  ['운동회 간식권','작년에는 1,000원짜리 간식권으로 주먹밥을 2개 샀어. 올해 한 개가 1,000원이 됐다면 간식권으로 살 수 있는 주먹밥은?',['늘었어','줄었어','같아'],1,'같은 간식권으로 살 수 있는 주먹밥이 2개에서 1개로 줄었어.'],
  ['응원단의 예금','예금 이자는 3%, 물가 상승률은 1%였어. 1년 뒤 이 예금으로 살 수 있는 양은?',['늘었어','줄었어','그대로야'],0,'예금 잔액이 물가보다 더 빠르게 늘었어.'],
@@ -53,6 +53,12 @@ export function festivalChange(room,action,b,token,now=Date.now()){
   if(f.phase!=='open'||!Number.isInteger(b.choice)||b.choice<0||b.choice>=events[f.index][2].length)throw new GameError('제출 시간이 끝났거나 보기를 확인해야 해.');
   answers[f.index]=b.choice;(p.fieldAt||={})[f.index]=now;return;
  }
+ // 계주 응원: 문제마다 한 번(파이어베이스 쓰기 횟수를 줄이려고). 속도에는 영향 없음.
+ if(action==='fieldCheer'){
+  const p=room.players[token];
+  if(!p||f?.kind!=='relay'||!f.active||f.phase==='end'||b.round!==f.index)throw new GameError('지금은 응원할 수 없어.');
+  (p.fieldCheers||={})[f.index]=1;return;
+ }
  if(action==='fieldThrow'){
   const p=room.players[token];
   if(!p||f?.version!==2||f.kind||!f.active||b.round!==f.index)throw new GameError('현재 라운드를 다시 확인해 줘.');
@@ -70,7 +76,7 @@ export function festivalChange(room,action,b,token,now=Date.now()){
   if(f){
    const last=festivalView(room,null,true);
    (room.fieldPast||=[]).push({version:f.version||1,...(f.kind?{kind:f.kind}:{}),hits:last.teams.map(t=>t.hits),records:last.records||[]});if(room.fieldPast.length>5)room.fieldPast.shift();
-   for(const p of Object.values(room.players)){delete p.fieldAnswers;delete p.fieldShots;delete p.fieldAt;}
+   for(const p of Object.values(room.players)){delete p.fieldAnswers;delete p.fieldShots;delete p.fieldAt;delete p.fieldCheers;}
   }
   if(b.kind==='relay'){
    // 계주: 팀 수는 choice로 받는다(2~6, 기본 4).
@@ -177,13 +183,14 @@ function relayView(room,player,teacher){
  const f=room.festival,len=relayEvents.length,[title,text,options,correct,why]=relayEvents[f.index];
  const open=f.phase==='open',end=f.phase==='end',last=open?f.index-1:f.index,squad=squadsOf(room),list=bySeat(room);
  const legs=(f.legs||[]).map(l=>({at:l.at,round:l.round??null,speeds:l.speeds}));
- const teams=Array.from({length:f.squads},(_,k)=>({name:relayNames[k],members:0,hits:0,runner:null,speed:legs.at(-1)?.speeds[k]??1}));
+ const teams=Array.from({length:f.squads},(_,k)=>({name:relayNames[k],members:0,hits:0,runner:null,speed:legs.at(-1)?.speeds[k]??1,cheers:0,cheerTotal:0}));
  const crew=teams.map(()=>[]),records=[],streaks=[],quick=[];
  let submitted=0;
  for(const [t,p] of list){
   const k=squad.get(t),answers=p.fieldAnswers||{};
   teams[k].members++;crew[k].push(p);
   if(answers[f.index]!=null)submitted++;
+  if(p.fieldCheers?.[f.index])teams[k].cheers++;teams[k].cheerTotal+=Object.values(p.fieldCheers||{}).filter(Boolean).length;
   let right=0,total=0,streak=0,best=0,time=0;
   for(let r=0;r<=last;r++){const v=answers[r];if(v!=null)total++;if(v!=null&&v===relayEvents[r][3]){right++;streak++;best=Math.max(best,streak);time+=(p.fieldAt?.[r]??0)-(f.opened?.[r]??0)}else streak=0}
   teams[k].hits+=right;
@@ -206,11 +213,25 @@ function relayView(room,player,teacher){
   const mvp=teams.map((t,k)=>records.filter(r=>r.team===k&&r.correct>0).sort(better)[0]).map((r,k)=>r?{team:k,name:r.name,correct:r.correct}:null).filter(Boolean);
   const fast=records.filter(r=>r.correct>=2).sort((a,b)=>a.avg-b.avg)[0];
   const chain=records.filter(r=>r.best>=2).sort((a,b)=>b.best-a.best)[0];
-  awards={mvp,fast:fast?{name:fast.name,team:fast.team,sec:fast.avg}:null,chain:chain?{name:chain.name,team:chain.team,streak:chain.best}:null};
+  const loud=teams.map((t,k)=>({team:k,total:t.cheerTotal})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total)[0];
+  awards={mvp,fast:fast?{name:fast.name,team:fast.team,sec:fast.avg}:null,chain:chain?{name:chain.name,team:chain.team,streak:chain.best}:null,cheer:loud||null};
  }
  const me=player&&list.find(([,p])=>p===player),mine=me?squad.get(me[0]):null;
  return {version:2,kind:'relay',active:f.active,phase:f.phase,index:f.index,length:len,squads:f.squads,teams,legs,endAt:f.endAt??null,lapMs:LAP_MS,submitted,title,text,options,
   ...(!open?{correct,why}:{}),streaks:streaks.sort((a,b)=>b.streak-a.streak).slice(0,8),quick:quick.sort((a,b)=>a.sec-b.sec).slice(0,3),awards,
-  ...(player?{team:mine,mates:crew[mine]?.map(p=>p.name)||[],choice:player.fieldAnswers?.[f.index]??null,...(end?{personal:records.find(r=>r.name===player.name)}:{})}:{}),
+  ...(player?{team:mine,mates:crew[mine]?.map(p=>p.name)||[],cheered:!!player.fieldCheers?.[f.index],choice:player.fieldAnswers?.[f.index]??null,...(end?{personal:records.find(r=>r.name===player.name)}:{})}:{}),
   ...(end&&teacher?{records}:{}),...(teacher&&room.fieldPast?.length?{past:room.fieldPast}:{})};
+}
+
+// 수업 결과용: 가장 최근 팀 경기에서 문항별로 몇 명이 틀렸는지(답을 낸 학생 기준).
+export function festivalMisses(room){
+ const f=room.festival;if(!f)return [];
+ const events=eventsOf(f),last=f.phase==='open'?f.index-1:f.index,name=f.kind==='tug'?'줄다리기':f.kind==='relay'?'계주':'박 터뜨리기',out=[];
+ for(let r=0;r<=last;r++){
+  let answered=0,wrong=0;
+  for(const p of Object.values(room.players||{})){const v=p.fieldAnswers?.[r];if(v==null)continue;answered++;if(v!==events[r][3])wrong++}
+  const [title,text,options,answer,why]=events[r];
+  out.push({q:name+' '+(r+1)+' · '+title,text,options,answer,why,answered,wrong});
+ }
+ return out;
 }

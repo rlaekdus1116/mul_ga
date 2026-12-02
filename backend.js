@@ -1,7 +1,7 @@
 // GitHub Pages(서버 없는) 배포용 연결. scripts/pages.mjs가 이 파일을 site/backend.js로 복사한다.
 // 수업방은 Firebase Realtime Database의 rooms/mulga_<반 코드> 아래에 저장된다.
-import {GameError,mutate,view} from './engine.js?v=mx65qyor';
-import {practice} from './questions.js?v=mx65qyor';
+import {GameError,mutate,view} from './engine.js?v=mx661nld';
+import {practice} from './questions.js?v=mx661nld';
 
 export const FIREBASE_CONFIG={
  apiKey:"AIzaSyDiehLZ1aKv8E3N_pD4bNmw0zgMexau99U",
@@ -35,7 +35,7 @@ function firebase(){
 export function tidy(room){
  if(!room)return null;
  room.players||={};
- for(const p of Object.values(room.players))for(const k of ['answers','fieldAnswers','fieldShots'])
+ for(const p of Object.values(room.players))for(const k of ['answers','fieldAnswers','fieldShots','fieldAt','fieldCheers'])
   if(p[k])p[k]=Object.fromEntries(Object.entries(p[k]).filter(([,v])=>v!=null));
  return room;
 }

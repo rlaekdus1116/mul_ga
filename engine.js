@@ -1,6 +1,6 @@
-import {festivalChange,festivalView,teamOf} from './festival.js?v=mx65qyor';
-import {animals,animalId} from './animals.js?v=mx65qyor';
-import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=mx65qyor';
+import {festivalChange,festivalView,teamOf,festivalMisses} from './festival.js?v=mx661nld';
+import {animals,animalId} from './animals.js?v=mx661nld';
+import {questions,publicQuestion,answerOf,roleCard,flagCount} from './questions.js?v=mx661nld';
 export class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const deny=()=>{throw new GameError("입장 정보를 확인해 줘.",403)};
 function cleanName(room,raw,self){
@@ -125,6 +125,17 @@ export function view(room,token,now=Date.now()){
   }}
  out.people=players.map((student,i)=>{const a=student.answers?.[room.index];return {name:student.name,animal:animalId(student.animal),seat:student.seat??i,team:teamOf(student),streak:streakOf(student,shown),...(teacher&&student.rejoinUntil>now?{rejoin:true}:{}),submitted:!!a,...(a&&(teacher||revealed)?{choice:a.choice}:{}),...(a&&revealed?{right:a.correct}:{})}}).sort((a,b)=>a.seat-b.seat);
  if(teacher)out.results=ranked(room);
+ // 교사 수업 결과: 많이 틀린 문제 TOP 3(틀린 학생 수 순, 같으면 틀린 비율 순). 수업에서 연 문항 + 가장 최근 팀 경기.
+ if(teacher&&room.phase==='end'){
+  const flagsOpened=room.reach?.f||0,oxOpened=room.reach?.o||flagCount,list=[];
+  questions.forEach((q,k)=>{
+   if(!(k<flagCount?k<flagsOpened:k<oxOpened))return;
+   let answered=0,wrong=0;for(const st of players){const a=st.answers?.[k];if(!a)continue;answered++;if(!a.correct)wrong++}
+   const c=q.news?roleCard(k):q,pub=publicQuestion(k);
+   list.push({q:(q.ox?'OX 달리기':'청기백기')+' · '+c.who,text:pub.text,options:pub.options,answer:c.answer,why:c.why,answered,wrong});
+  });
+  out.hard=[...list,...festivalMisses(room)].filter(x=>x.wrong>0).sort((a,b)=>b.wrong-a.wrong||b.wrong/b.answered-a.wrong/a.answered).slice(0,3);
+ }
  if(room.show&&!teacher){out.results=ranked(room,room.phase==="open"?room.index:Infinity).map(({marks,...r})=>r);}
  return out;
 }

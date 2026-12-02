@@ -276,3 +276,11 @@ h1,h2,h3{word-break:keep-all}
 .relay-awards{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 12px;border-radius:14px;background:#fff3c4;border:3px solid #ffd447}
 .relay-awards div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.relay-awards b{color:#7a3b12}
 .relay-awards i{font-style:normal;background:#fff;border:2px solid var(--c);border-radius:999px;padding:1px 10px;font-size:clamp(14px,1.8vw,19px)}.relay-awards small{color:#566444}
+/* 계주 응원 */
+.relay-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.relay-cheer{border:3px solid #e5533d;background:#fff0ee;color:#c2352a;border-radius:999px;padding:8px 18px;font-size:clamp(16px,2vw,21px);box-shadow:0 3px 0 #e5533d66}
+.relay-cheer:active{translate:0 2px;box-shadow:none}.relay-cheer:disabled{background:#e5533d;color:#fff;opacity:1}
+.relay-runner .hearts{position:absolute;inset:auto 0 100% 0;height:0;pointer-events:none}
+.relay-runner .hearts i{position:absolute;bottom:0;font-style:normal;color:#ff3b6b;font-size:clamp(20px,3.4vh,34px);text-shadow:0 0 0 #fff,0 2px 0 #fff;animation:relay-heart 1.6s ease-out forwards}
+@keyframes relay-heart{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1;transform:translate(0,-10px) scale(1.2)}100%{transform:translate(var(--dx),-90px) scale(.9);opacity:0}}
+.relay-board{top:38%;bottom:26%}

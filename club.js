@@ -1,5 +1,5 @@
-import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx65qyor';
-import {cue,blip} from './stadium-sound.js?v=mx65qyor';
+import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx661nld';
+import {cue,blip} from './stadium-sound.js?v=mx661nld';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
 let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0,beeped='';
@@ -94,7 +94,7 @@ function popup(s){
 function flash(s){
  const right=s.people.filter(p=>p.right),streak=s.people.filter(p=>p.streak>1).sort((a,b)=>b.streak-a.streak).slice(0,5),top=(s.results||[]).filter(r=>r.correct>0&&r.rank<=3).slice(0,5);
  const row=(label,body)=>'<div><b>'+label+'</b><span>'+body+'</span></div>';
- return '<div class="flash"><strong>속보</strong>'+row('정답자 '+right.length+' / '+s.count+'명',right.length?right.map(p=>'<i>'+esc(p.name)+'</i>').join(''):'아직 없어')+
+ return '<div class="flash"><strong>속보</strong>'+row('정답자 '+right.length+' / '+s.count+'명',s.question?.ox&&!document.body.classList.contains('ox-names')?'<i>잘했어!</i>':right.length?right.map(p=>'<i>'+esc(p.name)+'</i>').join(''):'아직 없어')+
   (top.length?row('맞힌 개수 순위',top.map(r=>'<i class="rank">'+r.rank+'위 '+esc(r.name)+' · '+r.correct+'개</i>').join('')):'')+
   (streak.length?row('연속 정답',streak.map(p=>'<i class="fire">'+esc(p.name)+' · '+p.streak+'연속</i>').join('')):'')+'</div>';
 }
