@@ -1,6 +1,6 @@
-import {animalSprite} from './animals.js?v=mx6ttarh';
-import {fieldRecords,fieldResult} from './field.js?v=mx6ttarh';
-import {cue,enterStadium} from './stadium-sound.js?v=mx6ttarh';
+import {animalSprite} from './animals.js?v=mx71oraj';
+import {fieldRecords,fieldResult} from './field.js?v=mx71oraj';
+import {cue,enterStadium,syncSoundButtons} from './stadium-sound.js?v=mx71oraj';
 
 const names=['청팀','홍팀'],colors=['blue','red'];
 let focus=false; // 운동장 전체화면 상태(종목을 바꿔도 유지)
@@ -51,7 +51,7 @@ function podium(s){
 }
 
 export function createRally(host,respond){
- host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="relay-mine" hidden></div><div class="match-scores"></div><button type="button" class="match-expand" data-act="expand">운동장 전체화면</button></header><div class="round-meter" aria-hidden="true"></div><div class="clubq match-q" hidden><b></b><p></p></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><div class="tug-meter" aria-hidden="true"><b>청팀</b><span><i></i></span><b>홍팀</b></div><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="power-meter" aria-hidden="true"><span class="sweet-zone"></span><i></i><b>힘</b></div><button type="button" class="hold-throw" hidden><b>꾹 눌러서 힘 모으기</b><small>노란 칸에서 손을 떼면 정중앙!</small></button><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
+ host.innerHTML='<section class="rally-game"><header class="match-bar"><div><small class="round-cap"></small><h1>박 터뜨리기</h1></div><div class="relay-mine" hidden></div><div class="match-scores"></div><button type="button" class="match-expand" data-soundbtn></button><button type="button" class="match-expand" data-act="expand">운동장 전체화면</button></header><div class="round-meter" aria-hidden="true"></div><div class="clubq match-q" hidden><b></b><p></p></div><div class="match-layout"><div class="stadium-scene"><div class="lanes">'+laneMarkup(0)+laneMarkup(1)+'</div><div class="tug-scene" hidden><div class="tug-meter" aria-hidden="true"><b>청팀</b><span><i></i></span><b>홍팀</b></div><i class="tug-center"></i><i class="tug-win w0"></i><i class="tug-win w1"></i><div class="tug-rope"><div class="tug-team side-0"></div><i class="tug-knot"></i><div class="tug-team side-1"></div></div></div><div class="scene-caption"></div><div class="power-meter" aria-hidden="true"><span class="sweet-zone"></span><i></i><b>힘</b></div><button type="button" class="hold-throw" hidden><b>꾹 눌러서 힘 모으기</b><small>노란 칸에서 손을 떼면 정중앙!</small></button><div class="fx-layer" aria-hidden="true"></div></div><div class="match-panel" aria-live="polite"></div></div><div class="match-standings"></div></section><section class="podium-view" hidden></section>';
  const root=host.firstElementChild,panel=root.querySelector('.match-panel'),stage=root.querySelector('.stadium-scene'),fx=stage.querySelector('.fx-layer'),holdBtn=stage.querySelector('.hold-throw'),pod=root.nextElementSibling;
  const lanes=[...stage.querySelectorAll('.stadium-lane')],targets=lanes.map(l=>l.querySelector('.aim-target'));
  const seen=new Set(),bursts=[null,null],burstTimers=[0,0];
@@ -220,7 +220,7 @@ export function createRally(host,respond){
  function click(e){const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-choice'))respond('answer',Number(b.dataset.choice),b);else if(b.dataset.act==='easy')release(true);else if(b.dataset.act==='qpop'){popSeen=sceneKey;b.closest('.qpop').remove()}else if(b.dataset.act==='expand'){if(focus){setFocus(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}else{setFocus(true);if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{})}}else if(b.dataset.act)respond(b.dataset.act,null,b)}
  function fsChange(){if(!document.fullscreenElement&&focus&&fsWas)setFocus(false);fsWas=!!document.fullscreenElement}
  let fsWas=!!document.fullscreenElement;document.addEventListener('fullscreenchange',fsChange);
- host.addEventListener('click',click);enterStadium(true);
+ host.addEventListener('click',click);enterStadium(true);syncSoundButtons();
  function destroy(){disposed=true;removeEventListener('resize',alignRope);resetAim();clearTimeout(burstTimers[0]);clearTimeout(burstTimers[1]);for(const id of timeouts)clearTimeout(id);for(const a of animations)a.cancel();host.removeEventListener('click',click);document.removeEventListener('fullscreenchange',fsChange);document.body.classList.remove('rally-focus');enterStadium(false)}
  return {update,destroy};
 }

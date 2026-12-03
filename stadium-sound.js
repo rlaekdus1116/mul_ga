@@ -21,3 +21,10 @@ let actx;export function blip(last=false){
  if(!enabled||document.hidden)return;
  try{actx||=new AudioContext();actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);o.type='square';o.frequency.value=last?1320:880;const t=actx.currentTime,d=last?.5:.12;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d)}catch{}
 }
+
+// 경기 화면이 위쪽 메뉴를 덮어도 소리를 켜고 끌 수 있게: [data-soundbtn] 버튼은 메뉴의 #sound를 대신 누른다.
+export function syncSoundButtons(){
+ const btn=document.querySelector('#sound');if(!btn)return;const off=/켜기/.test(btn.getAttribute('aria-label')||'');
+ for(const b of document.querySelectorAll('[data-soundbtn]')){b.textContent=off?'🔇 소리 켜기':'🔊 소리 끄기';b.classList.toggle('muted',off)}
+}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-soundbtn]');if(!b)return;e.stopPropagation();document.querySelector('#sound')?.click();syncSoundButtons()},true);

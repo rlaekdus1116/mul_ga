@@ -326,3 +326,4 @@ h1,h2,h3{word-break:keep-all}
 @keyframes win-fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(560px) rotate(720deg);opacity:.2}}
 /* 학생 화면에도 전체화면 버튼 */
 .rally-game:not(.teacher-match):not(.solo-match) .match-expand:not([hidden]){display:inline-block}
+.rally-game:not(.teacher-match):not(.solo-match) .match-expand[data-soundbtn]{display:inline-block}.solo-match [data-soundbtn]{display:none}

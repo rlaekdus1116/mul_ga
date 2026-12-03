@@ -190,3 +190,6 @@ dialog:has(.hardbig){max-height:94vh;overflow:auto;width:min(860px,94vw)}
 .rolesplash strong{display:block;font-size:clamp(30px,5.4vw,64px);line-height:1.2;color:#c2352a;word-break:keep-all}
 @keyframes role-splash{0%{opacity:0;scale:.6}10%{opacity:1;scale:1.05}16%{scale:1}82%{opacity:1;scale:1}100%{opacity:0;scale:.96;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.rolesplash{animation:role-splash-still 3.4s step-end forwards}@keyframes role-splash-still{0%{opacity:1}100%{opacity:0;visibility:hidden}}}
+/* 경기 화면 소리 버튼(메뉴가 가려져도 켜고 끄기) */
+.clubhead [data-soundbtn],.playing .clubhead [data-soundbtn]{display:inline-block}
+[data-soundbtn].muted{background:#ffd447!important;color:#203931!important;border-color:#c99a12!important}

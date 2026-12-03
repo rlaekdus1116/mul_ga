@@ -1,6 +1,6 @@
-import {configureCamera,stopCamera} from './flag-camera.js?v=mx6ttarh';
-import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx6ttarh';
-import {cue,blip} from './stadium-sound.js?v=mx6ttarh';
+import {configureCamera,stopCamera} from './flag-camera.js?v=mx71oraj';
+import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx71oraj';
+import {cue,blip,enterStadium,syncSoundButtons} from './stadium-sound.js?v=mx71oraj';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
 let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0,beeped='';
@@ -111,7 +111,7 @@ function flash(s){
 }
 export function clubCard(s,pending){
  if(key!==s.code+'/'+s.index){draft=null;key=s.code+'/'+s.index}
- const flag=!s.question?.quiz;return '<section class="club'+(flag?' flag-stadium':'')+'"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span class="timer" data-timer hidden></span><span data-count></span>'+(flag&&!s.teacher?'<button data-camera-setup>카메라 켜기</button>':'')+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
+ const flag=!s.question?.quiz;return '<section class="club'+(flag?' flag-stadium':'')+'"><div class="clubhead"><b>'+esc(s.label)+' 운동장</b><span class="timer" data-timer hidden></span><span data-count></span>'+(flag&&!s.teacher?'<button data-camera-setup>카메라 켜기</button>':'')+(s.teacher?'<button data-qr>학생 QR</button>':'')+'<button data-soundbtn></button><button data-expand>'+(focused?'전체화면 닫기':'광장 전체화면')+'</button></div>'+
  (s.question?'<div class="clubq">'+roleLine(s.question.who)+'<p>'+esc(s.question.text)+'</p>'+'<i class="timebar" data-timebar hidden></i></div>':'')+
  '<div class="clubstage"><div class="seats"></div><b class="bigcount" data-big hidden></b>'+roleSplash(s)+(s.question?.quiz&&!s.teacher&&s.phase==='open'&&s.mine?.choice==null&&!pending&&seen!==key?popup(s):'')+'</div>'+footer(s,pending)+
  (s.phase==='reveal'&&s.correct!=null?'<div class="clubreason"><b>정답 · '+esc(s.question.options[s.correct])+'</b> '+esc(s.why)+'</div>'+flash(s):'')+'</section>';
@@ -155,7 +155,7 @@ export function bindClub(s,{pending=null,submit,next,clock}){
   const el=document.querySelector('.club'),st=el?.clubState;
   if(!st||st.teacher||st.question?.quiz)return null;
   return {key:st.code+'/'+st.index,open:st.phase==='open'&&!el.clubPending&&(!st.deadline||!hooks.clock||hooks.clock()<=st.deadline),locked:st.mine?.choice!=null||!!el.clubPending};
- },choice=>hooks.submit(choice));fullSince=0;if(!ticker)ticker=setInterval(tick,250);
+ },choice=>hooks.submit(choice));fullSince=0;if(!ticker)ticker=setInterval(tick,250);enterStadium(true);syncSoundButtons();
  // 효과음(소리를 켠 기기만): 새 문제 휘슬, 정답 공개
  const mark=s.code+':'+s.index+':'+s.phase;
  if(cueMark&&cueMark!==mark&&!s.practice){if(s.phase==='open')cue('whistle');else if(s.phase==='reveal')cue(s.teacher?'burst':s.mine?.choice===s.correct?'perfect':'launch')}
