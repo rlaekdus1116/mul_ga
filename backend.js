@@ -1,7 +1,7 @@
 // GitHub Pages(서버 없는) 배포용 연결. scripts/pages.mjs가 이 파일을 site/backend.js로 복사한다.
 // 수업방은 Firebase Realtime Database의 rooms/mulga_<반 코드> 아래에 저장된다.
-import {GameError,mutate,view} from './engine.js?v=mx71oraj';
-import {practice,exchangePractice} from './questions.js?v=mx71oraj';
+import {GameError,mutate,view} from './engine.js?v=mx73717x';
+import {practice,exchangePractice} from './questions.js?v=mx73717x';
 
 export const FIREBASE_CONFIG={
  apiKey:"AIzaSyDiehLZ1aKv8E3N_pD4bNmw0zgMexau99U",

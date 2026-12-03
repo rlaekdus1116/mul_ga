@@ -1,9 +1,9 @@
 // 계주: 운동장 타원 트랙을 팀마다 캐릭터 한 명이 계속 달린다.
 // 정답을 공개할 때마다 그 팀 속도가 바뀐다(속도 = 1 + 2 × 팀 정답 비율). 위치는 서버가 준 legs와 현재 시각으로 계산하므로 모든 화면이 같다.
 // 화면은 다른 종목처럼 위 문제 띠 → 가운데 트랙 → 아래 답 버튼(학생)/진행 버튼(교사). 경기 중엔 화면 전체를 쓴다.
-import {animalSprite} from './animals.js?v=mx71oraj';
-import {cue} from './stadium-sound.js?v=mx71oraj';
-import {clock} from './backend.js?v=mx71oraj';
+import {animalSprite} from './animals.js?v=mx73717x';
+import {cue} from './stadium-sound.js?v=mx73717x';
+import {clock} from './backend.js?v=mx73717x';
 
 const colors=['#e5533d','#2f6fc0','#e2a91c','#2e9b57','#8a52c4','#ef7d1f'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -1,6 +1,6 @@
-import {animalSprite} from './animals.js?v=mx71oraj';
-import {fieldRecords,fieldResult} from './field.js?v=mx71oraj';
-import {cue,enterStadium,syncSoundButtons} from './stadium-sound.js?v=mx71oraj';
+import {animalSprite} from './animals.js?v=mx73717x';
+import {fieldRecords,fieldResult} from './field.js?v=mx73717x';
+import {cue,enterStadium,syncSoundButtons} from './stadium-sound.js?v=mx73717x';
 
 const names=['청팀','홍팀'],colors=['blue','red'];
 let focus=false; // 운동장 전체화면 상태(종목을 바꿔도 유지)
