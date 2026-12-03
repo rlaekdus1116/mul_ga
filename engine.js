@@ -1,6 +1,6 @@
-import {festivalChange,festivalView,teamOf,festivalMisses} from './festival.js?v=mx6slmi3';
-import {animals,animalId} from './animals.js?v=mx6slmi3';
-import {questions,publicQuestion,answerOf,roleCard,flagCount,questionOf} from './questions.js?v=mx6slmi3';
+import {festivalChange,festivalView,teamOf,festivalMisses} from './festival.js?v=mx6t1h7y';
+import {animals,animalId} from './animals.js?v=mx6t1h7y';
+import {questions,publicQuestion,answerOf,roleCard,flagCount,questionOf} from './questions.js?v=mx6t1h7y';
 export class GameError extends Error {constructor(message,status=400){super(message);this.status=status;}}
 const deny=()=>{throw new GameError("입장 정보를 확인해 줘.",403)};
 function cleanName(room,raw,self){
@@ -21,9 +21,10 @@ function streakOf(player,before){let n=0;for(let k=before-1;k>=0&&player.answers
 export function stats(player,before=Infinity){
  const answers=Object.values(player.answers||{}).filter(a=>a && a.index<before), correct=answers.filter(a=>a.correct);
  const accuracy=answers.length?Math.round(correct.length*100/answers.length):0;
- const speed=correct.reduce((s,a)=>s+Math.max(0,20-Math.floor(a.ms/1000)),0);
+ // 청기백기는 카메라 인식 시간이 기기마다 달라서 빠르기를 점수·순위에 넣지 않는다.
+ const timed=correct.filter(a=>a.index>=flagCount),speed=timed.reduce((s,a)=>s+Math.max(0,20-Math.floor(a.ms/1000)),0);
  const marks=questions.map((_,k)=>{const a=(player.answers||{})[k];return !a||a.index>=before?'':a.correct?'O':'X'});
- return {marks,name:player.name,correct:correct.length,total:answers.length,accuracy,ms:correct.length?Math.round(correct.reduce((s,a)=>s+a.ms,0)/correct.length):null,score:1000*correct.length+speed+Math.round(accuracy/2),quizCorrect:correct.filter(a=>a.index>=flagCount).length,quizTotal:answers.filter(a=>a.index>=flagCount).length};
+ return {marks,name:player.name,correct:correct.length,total:answers.length,accuracy,ms:timed.length?Math.round(timed.reduce((s,a)=>s+a.ms,0)/timed.length):null,score:1000*correct.length+speed+Math.round(accuracy/2),quizCorrect:correct.filter(a=>a.index>=flagCount).length,quizTotal:answers.filter(a=>a.index>=flagCount).length};
 }
 export function ranked(room,before=Infinity){
  const rows=Object.values(room.players||{}).map(p=>stats(p,before));

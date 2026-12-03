@@ -31,3 +31,9 @@ body.playing .club.flag-stadium,.club-focus .club.flag-stadium{position:fixed;in
 @media(max-width:750px){.sports-home .cover-picture{background-position:56% center}.sports-home .cover-copy{padding:24px}.sports-home .cover-copy h1{font-size:clamp(52px,11vw,78px)}.sports-home.has-code .sports-cover{height:auto;min-height:185px}.sports-home.has-code .registration-grid{display:grid}.sports-home.has-code .registration-box{order:-1}.camera-desk{width:210px;top:auto;right:7px;bottom:85px}.camera-desk video{height:100px}.flag-stadium .clubhead{gap:5px}.flag-stadium .clubhead button{min-height:36px;padding:5px 8px}.flag-stadium .clubq{width:calc(100% - 20px)}}
 @media(max-height:520px){.camera-desk{width:192px;top:auto;bottom:72px}.camera-desk video{height:75px}.flag-stadium .clubq{margin-top:4px}.flag-stadium .seats{inset:4% 4% 0}.playing .flag-stadium .handbar button{min-height:38px}.flag-stadium .clubhead{padding:3px 9px}}
 @media(prefers-reduced-motion:reduce){.flag-stadium .clubmate.myself .figurine img{animation:none}}
+
+/* 얼굴 가리기(기본): 영상 대신 팔 그림 */
+.camera-desk .camera-mask{display:block;width:100%;height:clamp(90px,18vh,168px);object-fit:contain;background:#203931;border-radius:8px;transform:scaleX(-1);margin:6px 0}
+.camera-desk:not(.face-on) video{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none}
+.camera-desk.face-on .camera-mask,.camera-desk[data-state=request] .camera-mask,.camera-desk[data-state=error] .camera-mask,.camera-desk.compact .camera-mask{display:none}
+@media(max-width:750px){.camera-desk .camera-mask{height:100px}}@media(max-height:520px){.camera-desk .camera-mask{height:75px}}

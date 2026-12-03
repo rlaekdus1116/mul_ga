@@ -1,13 +1,13 @@
-import {stopCamera} from './flag-camera.js?v=mx6slmi3';
-import {call,pages,clock} from './backend.js?v=mx6slmi3';
-import {createRally} from './rally.js?v=mx6slmi3';
-import {createRelay} from './relay.js?v=mx6slmi3';
-import {soloRace} from './solo.js?v=mx6slmi3';
-import {stadiumSound} from './stadium-sound.js?v=mx6slmi3';
-import {studentEntry,teacherBanner} from './entry.js?v=mx6slmi3';
-import {fieldCard,fieldRecords} from './field.js?v=mx6slmi3';
-import {animals,animalId,animalSprite} from './animals.js?v=mx6slmi3';
-import {clubCard,bindClub,refreshClub,leaveClub} from './club.js?v=mx6slmi3';
+import {stopCamera} from './flag-camera.js?v=mx6t1h7y';
+import {call,pages,clock} from './backend.js?v=mx6t1h7y';
+import {createRally} from './rally.js?v=mx6t1h7y';
+import {createRelay} from './relay.js?v=mx6t1h7y';
+import {soloRace} from './solo.js?v=mx6t1h7y';
+import {stadiumSound} from './stadium-sound.js?v=mx6t1h7y';
+import {studentEntry,teacherBanner} from './entry.js?v=mx6t1h7y';
+import {fieldCard,fieldRecords} from './field.js?v=mx6t1h7y';
+import {animals,animalId,animalSprite} from './animals.js?v=mx6t1h7y';
+import {clubCard,bindClub,refreshClub,leaveClub} from './club.js?v=mx6t1h7y';
 const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dialog');
 const icons={flag:'<path d="M5 21V3m0 2c5-5 9 4 15-1v11c-6 5-10-4-15 0"/>',sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8c2.5 2 2.5 6 0 8m3-11c4 4 4 10 0 14"/>',mute:'<path d="M3 9h4l5-4v14l-5-4H3zM17 9l5 6m0-6l-5 6"/>',full:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',teacher:'<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M12 16v5m-4 0h8M7 11l3-3 3 2 4-4"/>',book:'<path d="M3 4c3-1 6-1 9 2 3-3 6-3 9-2v14c-3-1-6-1-9 2-3-3-6-3-9-2zM12 6v14"/>',pad:'<path d="M7 7h10c3 0 5 8 4 10-1 3-4 1-6-2H9c-2 3-5 5-6 2-1-2 1-10 4-10zM8 9v5m-2.5-2.5h5m5-1h.1m2 2h.1"/>',ticket:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 8v2m0 3v2"/>',play:'<path d="m8 4 12 8-12 8z"/>',check:'<path d="m4 12 5 5L20 6"/>',clip:'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="m8 13 3 3 5-6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-8 16-8 16 0"/>',qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-6v-2"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10m-9 11v-7h4v7"/>',cup:'<path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3c0 5 1 7 5 7m9-7h4c0 5-1 7-5 7m-4 3v5m-5 1h10"/>'};
 function ic(k){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(icons[k]||'')+'</svg>'}
@@ -175,8 +175,8 @@ function renderRetry(){
 }
 function gameTitle(s){return s.phase==='end'?'수업 결과':s.phase==='lobby'?'수업 대기실':(s.index<s.flags?'청기백기 '+(s.index+1)+' / '+s.flags:'OX 달리기 '+(s.index-s.flags+1)+' / '+(s.length-s.flags))}
 function rankWidget(rows){return '<section class="panel results-sheet"><h2>'+ic('cup')+' 실시간 순위</h2><div class="ranklist">'+(rows.length?rows.map(p=>'<div class="rankrow"><span><b>'+p.rank+'위</b>　'+esc(p.name)+'</span><b>'+p.score.toLocaleString()+'점</b></div>').join(''):'<p class="empty">학생이 입장하면 순위가 표시돼.</p>')+'</div></section>'}
-function resultTable(rows){return '<div class="tablewrap"><table><thead><tr>'+['순위','이름','점수','정답/제출','정확도','정답 평균 시간','OX 정답/제출'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+[r.rank,esc(r.name),r.score,r.correct+'/'+r.total,r.accuracy+'%',r.ms==null?'—':(r.ms/1000).toFixed(1)+'초',r.quizCorrect+'/'+r.quizTotal].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
-const scoreNote='<details><summary>점수 계산 방법</summary><p class="note">정답마다 1,000점에 속도 점수 0~20점을 더해. 문제를 연 뒤 1초마다 속도 점수가 1점 줄고, 20초 이후에도 정답 기본 점수는 같아. 정확도는 정답 수 ÷ 제출 수이고 최대 50점으로 반영해. 오답과 미제출은 문항 점수가 없어. 점수가 같으면 정답 수, 정확도, 정답 평균 시간 순으로 비교해.</p></details>';
+function resultTable(rows){return '<div class="tablewrap"><table><thead><tr>'+['순위','이름','점수','정답/제출','정확도','OX 정답 평균 시간','OX 정답/제출'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+[r.rank,esc(r.name),r.score,r.correct+'/'+r.total,r.accuracy+'%',r.ms==null?'—':(r.ms/1000).toFixed(1)+'초',r.quizCorrect+'/'+r.quizTotal].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+const scoreNote='<details><summary>점수 계산 방법</summary><p class="note">정답마다 1,000점이야. OX 달리기는 속도 점수 0~20점을 더해(문제를 연 뒤 1초마다 1점 줄어). 청기백기는 카메라 인식 시간이 기기마다 달라서 속도를 안 따져. 정확도는 정답 수 ÷ 제출 수이고 최대 50점으로 반영해. 오답과 미제출은 문항 점수가 없어. 점수가 같으면 정답 수, 정확도, OX 정답 평균 시간 순으로 비교해.</p></details>';
 function renderLive(){document.body.classList.toggle('ox-names',!!state?.teacher&&get('oxNames',false));retry=null;const s=state,t=s.teacher,open=s.phase==='open',reveal=s.phase==='reveal',end=s.phase==='end';
  document.body.classList.toggle('playing',!t&&(open||reveal));
  const pending=!t&&open&&s.mine.choice==null?get('pending'+room):null;
@@ -310,7 +310,7 @@ function fieldAction(actionName,btn,choice,kind){
 }
 function qr(code){const u=new URL(pages.student,location.href);if(code)u.searchParams.set('room',code);
  modal('<div class="qrbox"><h2>학생 입장 · 재입장 QR</h2><canvas id="qrc" aria-label="학생 입장 QR 코드"></canvas>'+(code?'<div class="bigcode">'+esc(code)+'</div><p class="note">처음 온 학생은 이름을 입력해. 튕긴 학생은 같은 기기와 브라우저로 이 QR을 다시 열면 원래 자리에서 이어져.</p>':'<p>학생 입장 화면으로 연결돼. 수업방을 열면 반 코드가 담긴 전용 QR을 볼 수 있어.</p>')+'<div class="actions">'+small('copy','학생 링크 복사')+'</div><input readonly aria-label="학생 입장 주소" id="shareurl"></div>');$('#shareurl').value=u.href;const q=new window.QRCode(-1,1);q.addData(u.href);q.make();const cv=$('#qrc'),n=q.getModuleCount(),scale=8;cv.width=cv.height=(n+8)*scale;let g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#172e23';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+4)*scale,(y+4)*scale,scale,scale);$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(u.href);$('#copy').textContent='복사했어'}catch{$('#shareurl').select()}}}
-function exportCSV(){const cols=['수업','반 코드','순위','이름','점수','정답','제출','정확도(%)','정답 평균 초','OX 정답','OX 제출',...Array.from({length:state.length},(_,k)=>k<state.flags?'깃발'+(k+1):'OX'+(k-state.flags+1))];const quote=v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';const team=state.festival?.version===2&&state.festival.phase==='end'?new Map((state.festival.records||[]).map(r=>[r.name,r])):null;if(team)cols.push('운동회 팀','팀 정답','팀 제출','정중앙','팀 기여점');const lines=[cols,...state.results.map(p=>{const row=[state.label,room,p.rank,p.name,p.score,p.correct,p.total,p.accuracy,p.ms==null?'':(p.ms/1000).toFixed(2),p.quizCorrect,p.quizTotal,...(p.marks||[]).map(m=>m||'미제출')];if(team){const r=team.get(p.name);row.push(r?(state.festival.teams?.[r.team]?.name||['청팀','홍팀'][r.team]):'',r?.correct??0,r?.total??0,r?.perfect??0,r?.hits??0)}return row})];const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.map(l=>l.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='물가마을_'+room+'_결과.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+function exportCSV(){const cols=['수업','반 코드','순위','이름','점수','정답','제출','정확도(%)','OX 정답 평균 초','OX 정답','OX 제출',...Array.from({length:state.length},(_,k)=>k<state.flags?'깃발'+(k+1):'OX'+(k-state.flags+1))];const quote=v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';const team=state.festival?.version===2&&state.festival.phase==='end'?new Map((state.festival.records||[]).map(r=>[r.name,r])):null;if(team)cols.push('운동회 팀','팀 정답','팀 제출','정중앙','팀 기여점');const lines=[cols,...state.results.map(p=>{const row=[state.label,room,p.rank,p.name,p.score,p.correct,p.total,p.accuracy,p.ms==null?'':(p.ms/1000).toFixed(2),p.quizCorrect,p.quizTotal,...(p.marks||[]).map(m=>m||'미제출')];if(team){const r=team.get(p.name);row.push(r?(state.festival.teams?.[r.team]?.name||['청팀','홍팀'][r.team]):'',r?.correct??0,r?.total??0,r?.perfect??0,r?.hits??0)}return row})];const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.map(l=>l.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='물가마을_'+room+'_결과.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 async function startPractice(topic){const qs=await api(topic==='exchange'?'practiceExchange':'practice');mode='practice';practice={qs,i:0,choice:null,right:0,animal:preferredAnimal(),id:key()};practiceView()}
 function practiceView(){
  const p=practice,q=p.qs[p.i];document.body.classList.toggle('playing',!!q);
