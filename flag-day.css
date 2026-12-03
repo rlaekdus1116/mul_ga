@@ -37,3 +37,14 @@ body.playing .club.flag-stadium,.club-focus .club.flag-stadium{position:fixed;in
 .camera-desk:not(.face-on) video{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none}
 .camera-desk.face-on .camera-mask,.camera-desk[data-state=request] .camera-mask,.camera-desk[data-state=error] .camera-mask,.camera-desk.compact .camera-mask{display:none}
 @media(max-width:750px){.camera-desk .camera-mask{height:100px}}@media(max-height:520px){.camera-desk .camera-mask{height:75px}}
+/* 손만 찾기: 좌우 안내와 유지 시간 */
+.camera-desk .camera-view{position:relative}
+.camera-desk .camera-sides{position:absolute;left:0;right:0;top:10px;display:flex;justify-content:space-between;padding:0 6px;pointer-events:none;font:700 11px/1.2 inherit}
+.camera-desk .camera-sides span{background:#0008;color:#fff;border-radius:6px;padding:2px 6px}
+.camera-desk[data-state=request] .camera-sides,.camera-desk[data-state=error] .camera-sides,.camera-desk.compact .camera-sides{display:none}
+.cam-hold{position:fixed;z-index:400;left:50%;bottom:clamp(90px,17vh,150px);transform:translateX(-50%);min-width:min(420px,86vw);background:#203931ee;color:#fff;border:3px solid #ffdb7b;border-radius:18px;padding:12px 18px;text-align:center;font-family:Jua,system-ui,sans-serif;box-shadow:0 8px 26px #0006;pointer-events:none}
+.cam-hold[hidden]{display:none}
+.cam-hold b{display:block;white-space:pre-line;font-size:clamp(20px,3.4vw,30px);font-weight:400;margin-bottom:8px}
+.cam-hold i{display:block;height:12px;background:#ffffff33;border-radius:9px;overflow:hidden}
+.cam-hold s{display:block;height:100%;width:0;background:#ffdb7b;transition:width .1s linear;text-decoration:none}
+.cam-hold.done{border-color:#7fe08a;background:#1f5a34ee}.cam-hold.done s{background:#7fe08a}

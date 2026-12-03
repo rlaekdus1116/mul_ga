@@ -1,5 +1,6 @@
 // Camera preview and gesture detection stay on the student's device.
-const runtime=new URL('./hand-flags/runtime/',import.meta.url);
+const handsBase=new URL('./hand-flags/hands/',import.meta.url);
+const HOLD=1500,BOTTOM=.86; // 손을 이만큼 유지하면 제출 · 화면 맨 아래 띠의 손은 무시(책상 위 손)
 let panel,video,stream,model,frame=0,generation=0,lastFrame=0,lastVideo=-1;
 let state='off',detail='',context=()=>null,submit=()=>{},neutralSince=0,armed=false;
 let candidate='',since=0,round='',lastPick='',motion=false,reference=null,calibrateAt=0;
@@ -7,17 +8,17 @@ const sample=document.createElement('canvas');sample.width=64;sample.height=48;
 const pixels=sample.getContext('2d',{willReadFrequently:true});
 const tiny=document.createElement('canvas');tiny.width=16;tiny.height=12;const tinyPen=tiny.getContext('2d');
 let showFace=false;try{showFace=localStorage.getItem('mulga-cam-face')==='1';}catch{}
-let screen,pen;
+let screen,pen,busy=false,hold;
 function reset(){armed=false;candidate='';neutralSince=0;round='';since=0;lastFrame=0;lastVideo=-1;}
 function makePanel(){
  if(panel)return;
  panel=document.createElement('aside');panel.className='camera-desk';panel.hidden=true;
- panel.innerHTML='<div class="camera-title"><strong>손들기 카메라</strong><button type="button" data-close aria-label="카메라 닫고 끄기">닫기 ×</button></div><video autoplay muted playsinline></video><canvas class="camera-mask" width="320" height="240" aria-label="얼굴 없이 팔 위치만 보여 주는 화면"></canvas><p data-message role="status"></p><div class="camera-tools"><button data-retry>다시 켜기</button><button data-cal>동작 영역 맞추기</button><button data-face></button><button data-fold>작게 보기</button></div>';
- document.body.append(panel);video=panel.querySelector('video');screen=panel.querySelector('canvas');pen=screen.getContext('2d');
+ panel.innerHTML='<div class="camera-title"><strong>손들기 카메라</strong><button type="button" data-close aria-label="카메라 닫고 끄기">닫기 ×</button></div><div class="camera-view"><video autoplay muted playsinline></video><canvas class="camera-mask" width="320" height="240" aria-label="얼굴 없이 손 위치만 보여 주는 화면"></canvas><div class="camera-sides"><span>⚪ 백기 · 왼손</span><span>오른손 · 청기 🔵</span></div></div><p data-message role="status"></p><div class="camera-tools"><button data-retry>다시 켜기</button><button data-cal>동작 영역 맞추기</button><button data-face></button><button data-fold>작게 보기</button></div>';
+ document.body.append(panel);hold=document.createElement('div');hold.className='cam-hold';hold.hidden=true;hold.innerHTML='<b></b><i><s></s></i>';document.body.append(hold);video=panel.querySelector('video');screen=panel.querySelector('canvas');pen=screen.getContext('2d');
  panel.querySelector('[data-face]').onclick=()=>{showFace=!showFace;try{localStorage.setItem('mulga-cam-face',showFace?'1':'0');}catch{}update();};
  panel.querySelector('[data-close]').onclick=stopCamera;
  panel.querySelector('[data-retry]').onclick=startCamera;
- panel.querySelector('[data-cal]').onclick=()=>{motion=true;loopStart();reference=null;calibrateAt=performance.now()+1400;reset();say('양손을 내리고 잠시 가만히 있어 줘. 기준 화면을 맞추는 중이야.');};
+ panel.querySelector('[data-cal]').onclick=()=>{motion=true;loopStart();reference=null;calibrateAt=performance.now()+1400;reset();say('손을 화면 밖으로 내리고 잠시 가만히 있어 줘. 기준 화면을 맞추는 중이야.');};
  panel.querySelector('[data-fold]').onclick=e=>{const small=panel.classList.toggle('compact');e.target.textContent=small?'크게 보기':'작게 보기'};
 }
 function say(msg){detail=msg;const el=panel?.querySelector('[data-message]');if(el&&el.textContent!==msg)el.textContent=msg;}
@@ -34,7 +35,7 @@ export function stopCamera(){
  generation++;cancelAnimationFrame(frame);reset();lastPick='';motion=false;reference=null;calibrateAt=0;
  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
  if(video)video.srcObject=null;
- try{model?.close();}catch{}model=null;state='off';update();
+ try{model?.close();}catch{}model=null;busy=false;showHold('');state='off';update();
 }
 function describe(e){
  if(e.name==='NotAllowedError'||e.name==='SecurityError'){
@@ -59,52 +60,43 @@ async function startCamera(){
  }catch(e){if(id!==generation)return;stopCamera();state='error';say(describe(e));update();return;}
  state='loading';say('영상 연결 완료 · 손들기 인식 준비 중');update();loopStart();
  const fallback=()=>{if(id!==generation||model||motion)return;state='fallback';say('영상은 연결됐어. 두 손을 내리고 “동작 영역 맞추기”를 누르면 움직임으로 답할 수 있어.');update();};
- const wait=setTimeout(fallback,9000);
+ const wait=setTimeout(fallback,15000);
  try{
-  const {PoseLandmarker}=await import(new URL('vision.mjs',runtime).href);
-  const m=await PoseLandmarker.createFromOptions({wasmLoaderPath:new URL('vision-loader.js',runtime).href,wasmBinaryPath:new URL('vision.wasm',runtime).href},{baseOptions:{modelAssetPath:new URL('pose.task',runtime).href,delegate:'CPU'},runningMode:'VIDEO',numPoses:1});
+  if(!window.Hands)await new Promise((ok,no)=>{const t=document.createElement('script');t.src=new URL('hands.js',handsBase).href;t.onload=ok;t.onerror=no;document.head.append(t);});
+  const m=new window.Hands({locateFile:f=>new URL(f,handsBase).href});
+  m.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5,selfieMode:false});
+  m.onResults(r=>{if(id!==generation||motion)return;const list=r.multiHandLandmarks||[];drawMask(list);judge(classify(list),performance.now());});
+  await m.initialize();
   if(id!==generation||motion){m.close();return;}
-  model=m;state='ready';say('양손을 내리고 한 손을 어깨 위로 들어 봐.');update();
+  model=m;state='ready';say('손을 화면 밖으로 내렸다가, 답하는 쪽 손바닥을 카메라에 보여 줘.');update();
  }catch(e){fallback();}finally{clearTimeout(wait);if(id===generation)loopStart();}
 }
 export function configureCamera(getContext,onPick){context=getContext;submit=onPick;update();}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-camera-setup]'))return;if(state==='off'||state==='error')startCamera();else{panel.classList.remove('compact');panel.querySelector('[data-fold]').textContent='작게 보기';panel.hidden=false;}});
 window.addEventListener('pagehide',stopCamera);
 document.addEventListener('visibilitychange',()=>{reset();});
-function visible(p,loose){return p && (p.visibility??1)>(loose?.3:.5) && p.x>-.1 && p.x<1.1 && p.y>(loose?-.5:0) && p.y<(loose?1.2:1);}
-// Lift of one arm: wrist above shoulder, or (when the hand leaves the top of the frame up close) elbow at shoulder height.
-function lift(p,s,e,w,margin){
- const S=p[s],E=visible(p[e],1)?p[e]:null,W=visible(p[w],1)?p[w]:null;
- if(W&&S.y-W.y>margin)return 1;
- if(E&&S.y-E.y>-margin*.15&&(!W||W.y<E.y))return 1;
- if(W)return S.y-W.y<-.025?-1:0;
- if(E)return S.y-E.y<-margin?-1:0;
- return null;
+// 손 하나의 위치: 손목(0)과 가운뎃손가락 뿌리(9)의 가운데. 좌우 반전 안 된 영상이라 화면 왼쪽(x<.5)이 학생의 오른손 쪽.
+const center=h=>({x:(h[0].x+h[9].x)/2,y:(h[0].y+h[9].y)/2});
+export function classify(list){
+ const sides=new Set();
+ for(const h of list||[]){if(!h?.[0]||!h[9])continue;const c=center(h);if(c.y>BOTTOM)continue;sides.add(c.x<.5?'blue':'white');}
+ return sides.size===2?'both':sides.size?[...sides][0]:'down';
 }
-export function classify(p){
- if(!p||!visible(p[11],1)||!visible(p[12],1))return 'missing';
- const margin=Math.max(.045,Math.min(.11,Math.abs(p[11].x-p[12].x)*.27));
- const L=lift(p,11,13,15,margin),R=lift(p,12,14,16,margin);
- if(L===null&&R===null)return 'missing';
- if(L===1&&R===1)return 'both';
- if(R===1&&L!==1)return 'blue';
- if(L===1&&R!==1)return 'white';
- if((L===null||L<0)&&(R===null||R<0))return 'down';
- return 'middle';
-}
-// Face-free preview: stick arms from pose points, or a coarse mosaic in motion mode.
-function drawMask(p){
+const bones=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+// 얼굴 없는 미리보기: 손 뼈대만, 모델이 없거나 움직임 모드면 굵은 모자이크.
+function drawMask(list){
  if(showFace||!pen)return;
  const W=screen.width,H=screen.height;pen.fillStyle='#203931';pen.fillRect(0,0,W,H);
  if(motion||!model){tinyPen.drawImage(video,0,0,16,12);pen.imageSmoothingEnabled=false;pen.globalAlpha=.55;pen.drawImage(tiny,0,0,W,H);pen.globalAlpha=1;return;}
- if(!p)return;
- const at=i=>visible(p[i],1)?[p[i].x*W,p[i].y*H]:null;
- pen.lineCap='round';pen.lineWidth=10;
- const line=(a,b,c)=>{const A=at(a),B=at(b);if(!A||!B)return;pen.strokeStyle=c;pen.beginPath();pen.moveTo(...A);pen.lineTo(...B);pen.stroke();};
- line(11,12,'#fff7e4');line(11,23,'#fff7e4');line(12,24,'#fff7e4');line(23,24,'#fff7e4');
- line(12,14,'#5aa0ff');line(14,16,'#5aa0ff');line(11,13,'#f4f4f4');line(13,15,'#f4f4f4');
- const L=at(11),R=at(12);if(L&&R){pen.fillStyle='#ffdb7b';pen.beginPath();pen.arc((L[0]+R[0])/2,Math.min(L[1],R[1])-Math.abs(L[0]-R[0])*.45,Math.abs(L[0]-R[0])*.28,0,7);pen.fill();}
- for(const i of [15,16]){const A=at(i);if(A){pen.fillStyle=i===16?'#5aa0ff':'#fff';pen.beginPath();pen.arc(A[0],A[1],11,0,7);pen.fill();}}
+ pen.fillStyle='#2b4a3f';pen.fillRect(0,H*BOTTOM,W,H);pen.strokeStyle='#ffffff55';pen.setLineDash([6,6]);pen.lineWidth=2;pen.beginPath();pen.moveTo(W/2,0);pen.lineTo(W/2,H*BOTTOM);pen.stroke();pen.setLineDash([]);
+ for(const h of list||[]){if(!h?.[9])continue;const c=center(h),col=c.y>BOTTOM?'#7f9a8e':c.x<.5?'#5aa0ff':'#ffffff';
+  pen.strokeStyle=col;pen.lineWidth=5;pen.lineCap='round';
+  for(const [a,b] of bones){pen.beginPath();pen.moveTo(h[a].x*W,h[a].y*H);pen.lineTo(h[b].x*W,h[b].y*H);pen.stroke();}
+  pen.fillStyle=col;for(const q of h){pen.beginPath();pen.arc(q.x*W,q.y*H,3.5,0,7);pen.fill();}}
+}
+function showHold(text,part=0,done=false){
+ if(!hold)return;hold.hidden=!text;if(!text)return;
+ hold.querySelector('b').textContent=text;hold.querySelector('s').style.width=Math.round(part*100)+'%';hold.classList.toggle('done',done);
 }
 function motionPose(now){
  pixels.drawImage(video,0,0,64,48);const data=pixels.getImageData(0,0,64,48).data;
@@ -117,29 +109,32 @@ function motionPose(now){
  // Unmirrored sensor left corresponds to the user's right hand facing the lens.
  const [r,l]=boxes.map(n=>n>42);return r&&l?'both':r?'blue':l?'white':'down';
 }
+let doneUntil=0;
 function judge(pose,now){
  const info=context();const key=info?.key||'practice';
  if(round!==key){round=key;armed=false;neutralSince=0;candidate='';lastPick='';}
  if(pose==='calibrating')return;
- if(pose==='missing'||pose==='both'){armed=false;neutralSince=0;candidate='';say(pose==='both'?'한 손만 들어 줘.':'양쪽 어깨가 화면에 나오게 태블릿을 살짝 뒤로 젖혀 줘.');return;}
- if(pose==='down'){neutralSince||=now;if(now-neutralSince>=180)armed=true;candidate='';say(info?.locked?'답을 제출했어.':armed?'준비 완료 · 오른손 유리, 왼손 불리':'양손을 내려 준비해 줘.');return;}
+ const quiet=()=>{if(now>doneUntil)showHold('');};
+ if(pose==='both'){armed=false;neutralSince=0;candidate='';quiet();say('한 손만 보여 줘.');return;}
+ if(pose==='down'){neutralSince||=now;if(now-neutralSince>=180)armed=true;candidate='';quiet();say(info?.locked?'답을 제출했어.':armed?'준비 완료 · 오른손 보이면 청기(유리), 왼손 보이면 백기(불리)':'손을 화면 밖으로 내려 줘.');return;}
  neutralSince=0;
- if(pose!=='blue'&&pose!=='white'){candidate='';return;}
- if(info?.locked||!armed){if(info?.locked)say('답을 제출했어.');return;}
+ if(pose!=='blue'&&pose!=='white'){candidate='';quiet();return;}
+ if(info?.locked||!armed){quiet();say(info?.locked?'답을 제출했어.':'손을 화면 밖으로 내렸다가 다시 보여 줘.');return;}
  if(candidate!==pose){candidate=pose;since=now;}
- if(now-since<370)return;
+ const left=HOLD-(now-since),name=pose==='blue'?'🔵 오른손 · 청기':'⚪ 왼손 · 백기';
+ if(left>0){const msg=name+' 인식 중…\n'+(left/1000).toFixed(1)+'초 그대로!';showHold(msg,1-left/HOLD);say(msg);return;}
  armed=false;candidate='';const n=pose==='blue'?0:1;
- say(n===0?'오른손 · 청기 · 유리':'왼손 · 백기 · 불리');
+ const msg=n===0?'🔵 청기(유리) 제출!':'⚪ 백기(불리) 제출!';say(msg);showHold(msg,1,true);doneUntil=now+1300;setTimeout(()=>{if(performance.now()>=doneUntil)showHold('');},1350);
  if(info?.open&&lastPick!==key){lastPick=key;submit(n);}
 }
 function loopStart(){cancelAnimationFrame(frame);frame=requestAnimationFrame(loop);}
 function loop(now){
  if(!stream)return;
  if(!document.hidden&&!model&&!motion&&video.readyState>=2&&now-lastFrame>200){lastFrame=now;drawMask();}
- if(!document.hidden&&(model||motion)&&video.readyState>=2&&video.currentTime!==lastVideo&&now-lastFrame>90){
+ if(!document.hidden&&(model||motion)&&video.readyState>=2&&video.currentTime!==lastVideo&&now-lastFrame>90&&!busy){
   lastFrame=now;lastVideo=video.currentTime;
-  try{if(motion){judge(motionPose(now),now);drawMask();}else{const lm=model.detectForVideo(video,now).landmarks?.[0];drawMask(lm);judge(classify(lm),now);}}
-  catch{if(!motion){try{model?.close();}catch{}model=null;state='fallback';say('영상은 켜졌어. “동작 영역 맞추기”를 눌러 계속해 줘.');update();}}
+  if(motion){try{judge(motionPose(now),now);drawMask();}catch{}}
+  else{busy=true;const m=model;m.send({image:video}).then(()=>{busy=false;},()=>{busy=false;if(model!==m)return;try{m.close();}catch{}model=null;state='fallback';say('영상은 켜졌어. “동작 영역 맞추기”를 눌러 계속해 줘.');update();});}
  }
  frame=requestAnimationFrame(loop);
 }

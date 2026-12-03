@@ -1,0 +1,1 @@
+Apache-2.0, @mediapipe/hands 0.4.1675469240 (npm)

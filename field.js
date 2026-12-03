@@ -1,4 +1,4 @@
-import {animalSprite} from './animals.js?v=mx6t1h7y';
+import {animalSprite} from './animals.js?v=mx6tci4h';
 const teams=['청팀','홍팀'];
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const seen=new Set();
