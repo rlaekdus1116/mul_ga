@@ -49,3 +49,4 @@ body.playing .club.flag-stadium,.club-focus .club.flag-stadium{position:fixed;in
 .cam-hold s{display:block;height:100%;width:0;background:#ffdb7b;transition:width .1s linear;text-decoration:none}
 .cam-hold.done{border-color:#7fe08a;background:#1f5a34ee}.cam-hold.done s{background:#7fe08a}
 .camera-desk.away{display:none!important}
+.playing .clubhead [data-expand]{display:inline-block}

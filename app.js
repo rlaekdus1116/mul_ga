@@ -1,13 +1,13 @@
-import {stopCamera} from './flag-camera.js?v=mx6tjaco';
-import {call,pages,clock} from './backend.js?v=mx6tjaco';
-import {createRally} from './rally.js?v=mx6tjaco';
-import {createRelay} from './relay.js?v=mx6tjaco';
-import {soloRace} from './solo.js?v=mx6tjaco';
-import {stadiumSound} from './stadium-sound.js?v=mx6tjaco';
-import {studentEntry,teacherBanner} from './entry.js?v=mx6tjaco';
-import {fieldCard,fieldRecords} from './field.js?v=mx6tjaco';
-import {animals,animalId,animalSprite} from './animals.js?v=mx6tjaco';
-import {clubCard,bindClub,refreshClub,leaveClub} from './club.js?v=mx6tjaco';
+import {stopCamera} from './flag-camera.js?v=mx6ttarh';
+import {call,pages,clock} from './backend.js?v=mx6ttarh';
+import {createRally} from './rally.js?v=mx6ttarh';
+import {createRelay} from './relay.js?v=mx6ttarh';
+import {soloRace} from './solo.js?v=mx6ttarh';
+import {stadiumSound} from './stadium-sound.js?v=mx6ttarh';
+import {studentEntry,teacherBanner} from './entry.js?v=mx6ttarh';
+import {fieldCard,fieldRecords} from './field.js?v=mx6ttarh';
+import {animals,animalId,animalSprite} from './animals.js?v=mx6ttarh';
+import {clubCard,bindClub,refreshClub,leaveClub} from './club.js?v=mx6ttarh';
 const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dialog');
 const icons={flag:'<path d="M5 21V3m0 2c5-5 9 4 15-1v11c-6 5-10-4-15 0"/>',sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8c2.5 2 2.5 6 0 8m3-11c4 4 4 10 0 14"/>',mute:'<path d="M3 9h4l5-4v14l-5-4H3zM17 9l5 6m0-6l-5 6"/>',full:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',teacher:'<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M12 16v5m-4 0h8M7 11l3-3 3 2 4-4"/>',book:'<path d="M3 4c3-1 6-1 9 2 3-3 6-3 9-2v14c-3-1-6-1-9 2-3-3-6-3-9-2zM12 6v14"/>',pad:'<path d="M7 7h10c3 0 5 8 4 10-1 3-4 1-6-2H9c-2 3-5 5-6 2-1-2 1-10 4-10zM8 9v5m-2.5-2.5h5m5-1h.1m2 2h.1"/>',ticket:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 8v2m0 3v2"/>',play:'<path d="m8 4 12 8-12 8z"/>',check:'<path d="m4 12 5 5L20 6"/>',clip:'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="m8 13 3 3 5-6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-8 16-8 16 0"/>',qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-6v-2"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10m-9 11v-7h4v7"/>',cup:'<path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3c0 5 1 7 5 7m9-7h4c0 5-1 7-5 7m-4 3v5m-5 1h10"/>'};
 function ic(k){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(icons[k]||'')+'</svg>'}

@@ -1,4 +1,4 @@
-import {animalSprite} from './animals.js?v=mx6tjaco';
+import {animalSprite} from './animals.js?v=mx6ttarh';
 export function studentEntry({register,selected,code,icon,home='/student'}){
  const artwork='<div class="cover-picture" aria-hidden="true"></div>';
  return '<div class="sports-home '+(code?'has-code':'')+'"><section class="sports-cover">'+artwork+

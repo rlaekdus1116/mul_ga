@@ -1,6 +1,6 @@
-import {animalSprite} from './animals.js?v=mx6tjaco';
-import {fieldRecords,fieldResult} from './field.js?v=mx6tjaco';
-import {cue,enterStadium} from './stadium-sound.js?v=mx6tjaco';
+import {animalSprite} from './animals.js?v=mx6ttarh';
+import {fieldRecords,fieldResult} from './field.js?v=mx6ttarh';
+import {cue,enterStadium} from './stadium-sound.js?v=mx6ttarh';
 
 const names=['청팀','홍팀'],colors=['blue','red'];
 let focus=false; // 운동장 전체화면 상태(종목을 바꿔도 유지)
@@ -44,7 +44,8 @@ function podium(s){
  const f=s.festival,r=f.personal,solo=s.solo;
  const title=solo?(r.hits===6?'퍼펙트 피처!':r.hits>=3?'운동장의 에이스!':'도전 완주!'):fieldResult(f);
  const metrics=solo?[['정답',r.correct+' / '+f.length],['투구 점수',r.hits+' / 6'],['최고 기록',f.best+'점']]:f.kind==='tug'?[['청팀 정답',f.teams[0].hits+'개'],['홍팀 정답',f.teams[1].hits+'개'],...(r?[['내 정답',r.correct+' / '+f.length]]:[])]:[['청팀',f.teams[0].hits+'점'],['홍팀',f.teams[1].hits+'점'],...(r?[['내 기여',r.hits+'점']]:[])];
- return '<div class="podium-scene"><div class="podium-caption"><span>경기 결과</span><h1>'+esc(title)+'</h1><p>'+(solo?'물가마을 박 터뜨리기':'우리 반 대항전')+'</p></div></div><div class="podium-details"><div class="podium-stats">'+metrics.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div><div class="pitch-actions">'+
+ const win=!solo&&f.kind!=='tug'&&f.kind!=='relay'?(f.teams[0].hits===f.teams[1].hits?[0,1]:[f.teams[0].hits>f.teams[1].hits?0:1]):[];
+ return '<div class="podium-scene">'+(win.length?'<div class="win-burst">'+win.map(i=>'<img src="gourd-'+colors[i]+'-burst.webp" alt="">').join('')+'<b>펑!</b>'+Array.from({length:26},(_,k)=>'<i style="--x:'+((k*37)%100)+'%;--d:'+((k*13)%10)/10+'s;--c:'+['#ffd447','#e5533d','#3f7fd6','#7fe08a','#fff'][k%5]+'"></i>').join('')+'</div>':'')+'<div class="podium-caption"><span>경기 결과</span><h1>'+esc(title)+'</h1><p>'+(solo?'물가마을 박 터뜨리기':'우리 반 대항전')+'</p></div></div><div class="podium-details"><div class="podium-stats">'+metrics.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div><div class="pitch-actions">'+
  (solo?action('again','다시 도전')+action('exit','선수 등록으로','rally-secondary'):s.teacher?action('fieldReturn','수업으로 돌아가기')+action('manage','학생 관리','rally-secondary'): '<p class="rally-hint">선생님이 수업으로 돌아가면 화면이 바뀌어.</p>')+'</div></div>'+
  (s.teacher?fieldRecords(f):'');
 }
@@ -98,7 +99,8 @@ export function createRally(host,respond){
  }
  function targetState(i){
   const f=state.festival,t=f.teams[i],amount=t.hits;
-  const pose=bursts[i]===sceneKey?'burst':amount%f.goal>=Math.ceil(f.goal/2)?'crack':'whole';
+  // 팀 경기: 경기 중엔 금만 가고(목표 점수의 절반부터), 끝날 때 이긴 팀 박이 한 번 터진다.
+  const pose=bursts[i]===sceneKey?'burst':state.solo?(amount%f.goal>=Math.ceil(f.goal/2)?'crack':'whole'):(amount>=Math.ceil(f.goal/2)?'crack':'whole');
   const img=targets[i].querySelector('img'),url='gourd-'+colors[i]+'-'+pose+'.webp';
   if(img.getAttribute('src')!==url)img.setAttribute('src',url);
  }
@@ -197,7 +199,7 @@ export function createRally(host,respond){
   const events=f.volleys||[],fresh=events.filter(e=>!seen.has(e.id)),running=f.teams.map(t=>t.hits);
   for(const e of fresh)running[e.team]-=e.points;
   for(let j=0;j<fresh.length;j++){const e=fresh[j];seen.add(e.id);const prior=running[e.team];running[e.team]+=e.points;
-   if(!first){const breaks=f.phase!=='warmup'&&Math.floor(running[e.team]/f.goal)>Math.floor(prior/f.goal);later(()=>{if(sceneKey===key)celebration(e,breaks)},Math.min(j,8)*95)}
+   if(!first){const breaks=!!s.solo&&f.phase!=='warmup'&&Math.floor(running[e.team]/f.goal)>Math.floor(prior/f.goal);later(()=>{if(sceneKey===key)celebration(e,breaks)},Math.min(j,8)*95)}
   }
  }
  holdBtn.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;e.preventDefault();holdBtn.setPointerCapture(e.pointerId);startAim(state.festival.team)};
