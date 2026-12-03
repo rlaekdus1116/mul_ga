@@ -1,6 +1,6 @@
-import {configureCamera,stopCamera} from './flag-camera.js?v=mx6tci4h';
-import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx6tci4h';
-import {cue,blip} from './stadium-sound.js?v=mx6tci4h';
+import {configureCamera,stopCamera} from './flag-camera.js?v=mx6tf4w9';
+import {animals,animalId,animalSprite,poseShift} from './animals.js?v=mx6tf4w9';
+import {cue,blip} from './stadium-sound.js?v=mx6tf4w9';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const poses=['blue','white'], names=['청기','백기'];
 let key='',seen='',draft=null,focused=false,masked=true,watch,ticker,hooks={},autoAt=0,fullSince=0,beeped='';

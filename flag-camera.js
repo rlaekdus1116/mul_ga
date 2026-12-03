@@ -130,6 +130,8 @@ function judge(pose,now){
 function loopStart(){cancelAnimationFrame(frame);frame=requestAnimationFrame(loop);}
 function loop(now){
  if(!stream)return;
+ // 청기백기가 아닌 화면(OX 달리기 등)에서는 카메라 창을 숨기고 인식도 쉰다. 카메라 자체는 켜 둬서 다시 허용을 안 물음.
+ const away=!!document.querySelector('.club')&&!context();panel.classList.toggle('away',away);if(away){showHold('');reset();frame=requestAnimationFrame(loop);return;}
  if(!document.hidden&&!model&&!motion&&video.readyState>=2&&now-lastFrame>200){lastFrame=now;drawMask();}
  if(!document.hidden&&(model||motion)&&video.readyState>=2&&video.currentTime!==lastVideo&&now-lastFrame>90&&!busy){
   lastFrame=now;lastVideo=video.currentTime;
