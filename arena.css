@@ -285,7 +285,7 @@ h1,h2,h3{word-break:keep-all}
 @keyframes relay-heart{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1;transform:translate(0,-10px) scale(1.2)}100%{transform:translate(var(--dx),-90px) scale(.9);opacity:0}}
 .relay-board{top:38%;bottom:26%}
 /* 계주: 빈 팀(학생보다 팀이 많을 때 — 지금은 생기지 않게 막았지만 혹시 대비) */
-.relay-runner.ghost img{opacity:.45;filter:grayscale(.6)}
+.relay-runner.no-runner img{opacity:.45;filter:grayscale(.6)}
 /* 계주 축하 화면 */
 .relay-party{position:absolute;inset:0;z-index:800;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#1b4a44e6,#0c2723f2);animation:party-in .5s ease-out}
 .relay-party canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

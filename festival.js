@@ -1,5 +1,5 @@
-import {GameError} from './engine.js?v=mx6tf4w9';
-import {gradeThrow} from './throw-rules.js?v=mx6tf4w9';
+import {GameError} from './engine.js?v=mx6tjaco';
+import {gradeThrow} from './throw-rules.js?v=mx6tjaco';
 const events=[
  ['운동회 간식권','작년에는 1,000원짜리 간식권으로 주먹밥을 2개 샀어. 올해 한 개가 1,000원이 됐다면 간식권으로 살 수 있는 주먹밥은?',['늘었어','줄었어','같아'],1,'같은 간식권으로 살 수 있는 주먹밥이 2개에서 1개로 줄었어.'],
  ['응원단의 예금','예금 이자는 3%, 물가 상승률은 1%였어. 1년 뒤 이 예금으로 살 수 있는 양은?',['늘었어','줄었어','그대로야'],0,'예금 잔액이 물가보다 더 빠르게 늘었어.'],
