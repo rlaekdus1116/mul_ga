@@ -312,3 +312,4 @@ h1,h2,h3{word-break:keep-all}
 @media(prefers-reduced-motion:reduce){.relay-party *{animation:none!important}}
 .relay-party{position:fixed;z-index:900}
 .party-mine{margin:0;background:#ffffff1f;border:2px solid #ffe9a3;border-radius:999px;padding:3px 16px;font-size:clamp(15px,2.4vh,22px);color:#fff}
+.party-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.relay-party .gold.soft{background:#fff8df;border-color:#d8c58a;box-shadow:0 4px 0 #b9a76b}

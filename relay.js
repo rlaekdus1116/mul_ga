@@ -1,9 +1,9 @@
 // 계주: 운동장 타원 트랙을 팀마다 캐릭터 한 명이 계속 달린다.
 // 정답을 공개할 때마다 그 팀 속도가 바뀐다(속도 = 1 + 2 × 팀 정답 비율). 위치는 서버가 준 legs와 현재 시각으로 계산하므로 모든 화면이 같다.
 // 화면은 다른 종목처럼 위 문제 띠 → 가운데 트랙 → 아래 답 버튼(학생)/진행 버튼(교사). 경기 중엔 화면 전체를 쓴다.
-import {animalSprite} from './animals.js?v=mx6s6xa1';
-import {cue} from './stadium-sound.js?v=mx6s6xa1';
-import {clock} from './backend.js?v=mx6s6xa1';
+import {animalSprite} from './animals.js?v=mx6slmi3';
+import {cue} from './stadium-sound.js?v=mx6slmi3';
+import {clock} from './backend.js?v=mx6slmi3';
 
 const colors=['#e5533d','#2f6fc0','#e2a91c','#2e9b57','#8a52c4','#ef7d1f'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -76,7 +76,7 @@ export function createRelay(host,handler){
   const order=f.teams.map((t,k)=>({t,k})).sort((a,b)=>a.t.rank-b.t.rank),win=order.filter(x=>x.t.rank===1);
   const slot=(x,place)=>x?'<div class="pod p'+place+'" style="--c:'+colors[x.k]+'"><img src="'+animalSprite(x.t.runner?.animal||'bunny','cheer')+'" alt=""><b>'+esc(x.t.name)+'</b><small>'+x.t.laps.toFixed(1)+'바퀴</small><div class="block">'+x.t.rank+'</div></div>':'<div class="pod empty"></div>';
   const rest=order.slice(3).map(x=>'<li style="--c:'+colors[x.k]+'">'+x.t.rank+'등 '+esc(x.t.name)+' · '+x.t.laps.toFixed(1)+'바퀴</li>').join('');
-  stage.insertAdjacentHTML('beforeend','<div class="relay-party"><canvas></canvas><div class="party-card"><p class="party-kicker">계주 결과</p><h2><span>🏆</span> '+esc(win.map(x=>x.t.name).join(' · '))+(win.length>1?' 공동 우승!':' 우승!')+'</h2>'+(state&&!state.teacher&&f.team!=null?'<p class="party-mine">우리 '+esc(f.teams[f.team].name)+' '+f.teams[f.team].rank+'등 · 나는 '+(f.personal?.correct??0)+'문제를 맞혔어!</p>':'')+'<div class="podium">'+slot(order[1],2)+slot(order[0],1)+slot(order[2],3)+'</div>'+(rest?'<ol class="party-rest">'+rest+'</ol>':'')+'<button type="button" class="gold" data-act="closeParty">트랙 보기</button></div></div>');
+  stage.insertAdjacentHTML('beforeend','<div class="relay-party"><canvas></canvas><div class="party-card"><p class="party-kicker">계주 결과</p><h2><span>🏆</span> '+esc(win.map(x=>x.t.name).join(' · '))+(win.length>1?' 공동 우승!':' 우승!')+'</h2>'+(state&&!state.teacher&&f.team!=null?'<p class="party-mine">우리 '+esc(f.teams[f.team].name)+' '+f.teams[f.team].rank+'등 · 나는 '+(f.personal?.correct??0)+'문제를 맞혔어!</p>':'')+'<div class="podium">'+slot(order[1],2)+slot(order[0],1)+slot(order[2],3)+'</div>'+(rest?'<ol class="party-rest">'+rest+'</ol>':'')+'<div class="party-actions">'+(state?.teacher?'<button type="button" class="gold" data-act="fieldReturn">수업으로 돌아가기</button>':'')+'<button type="button" class="gold soft" data-act="closeParty">트랙 보기</button></div></div></div>');
   const cv=stage.querySelector('.relay-party canvas'),ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
   const size=()=>{cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr};size();
   const palette=[...order.slice(0,3).map(x=>colors[x.k]),'#ffd447','#ffffff','#ff7aa8'],bits=[],sparks=[],t0=performance.now();

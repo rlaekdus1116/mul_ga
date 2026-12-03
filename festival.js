@@ -1,12 +1,12 @@
-import {GameError} from './engine.js?v=mx6s6xa1';
-import {gradeThrow} from './throw-rules.js?v=mx6s6xa1';
+import {GameError} from './engine.js?v=mx6slmi3';
+import {gradeThrow} from './throw-rules.js?v=mx6slmi3';
 const events=[
  ['운동회 간식권','작년에는 1,000원짜리 간식권으로 주먹밥을 2개 샀어. 올해 한 개가 1,000원이 됐다면 간식권으로 살 수 있는 주먹밥은?',['늘었어','줄었어','같아'],1,'같은 간식권으로 살 수 있는 주먹밥이 2개에서 1개로 줄었어.'],
  ['응원단의 예금','예금 이자는 3%, 물가 상승률은 1%였어. 1년 뒤 이 예금으로 살 수 있는 양은?',['늘었어','줄었어','그대로야'],0,'예금 잔액이 물가보다 더 빠르게 늘었어.'],
  ['체육복 값','체육복 한 종류만 비싸졌어. 이것만 보고 나라 전체의 물가가 올랐다고 말할 수 있을까?',['말할 수 있어','여러 상품과 서비스 가격도 봐야 해'],1,'물가는 여러 상품과 서비스의 가격을 종합한 평균적인 가격 수준이야.'],
- ['약속한 상금','릴레이 상금은 5만 원으로 정해졌어. 상금을 받기 전에 물가가 예상보다 크게 올랐다면?',['같은 상금으로 더 살 수 있어','살 수 있는 양은 같아','같은 상금으로 덜 살 수 있어'],2,'받는 금액이 고정되어 있어서 물가가 오르면 상금의 실질 가치가 줄어.'],
- ['응원 가게','비용을 빼고 남은 소득이 8% 늘었고 물가도 8% 올랐어. 가게 주인의 실질 소득은?',['늘었어','같아','줄었어'],1,'소득과 물가가 같은 비율로 변하면 살 수 있는 양은 같아.'],
- ['돌려줄 돈','갚을 금액이 10만 원으로 정해진 뒤 물가가 예상보다 올랐어. 갚을 돈의 실질 가치 하락이 유리한 쪽은?',['빌린 사람','빌려준 사람'],0,'빌린 사람은 실질 가치가 낮아진 돈으로 약속한 금액을 갚을 수 있어.'],
+ ['약속한 상금','릴레이 상금은 5만 원으로 정해졌어. 상금을 받기 전에 물가가 예상보다 크게 올랐다면?',['같은 상금으로 더 살 수 있어','살 수 있는 양은 같아','같은 상금으로 덜 살 수 있어'],2,'받는 금액은 5만 원 그대로인데 물가가 올라서, 그 돈으로 살 수 있는 양이 줄어.'],
+ ['응원 가게','비용을 빼고 남은 소득이 8% 늘었고 물가도 8% 올랐어. 가게 주인이 그 소득으로 살 수 있는 양은?',['늘었어','같아','줄었어'],1,'소득과 물가가 같은 비율로 변하면 살 수 있는 양은 같아.'],
+ ['돌려줄 돈','갚을 금액이 10만 원으로 정해진 뒤 물가가 예상보다 올랐어. 누구에게 유리할까?',['빌린 사람','빌려준 사람'],0,'10만 원으로 살 수 있는 양이 줄어서, 같은 10만 원을 갚아도 빌린 사람의 부담이 줄어.'],
  ['운동회 일당','일당이 4% 올랐지만 물가는 7% 올랐어. 하루 일당으로 살 수 있는 양은?',['늘었어','같아','줄었어'],2,'일당은 4% 올랐는데 물건값은 7%나 올라서, 일당으로 살 수 있는 양이 줄었어.'],
  ['장바구니 비교','지난해 2만 원이던 같은 물건 묶음이 올해 2만 2천 원이 됐어. 작년과 똑같이 사려면 얼마가 필요할까?',['1만 8천 원','2만 원','2만 2천 원'],2,'같은 물건 묶음을 다시 사려면 오른 가격만큼 돈이 더 필요해.']
 ];
@@ -18,8 +18,8 @@ const tugEvents=[
  ['연금 받는 할머니','매달 정해진 금액의 연금을 받는 할머니. 물가가 계속 오르면?',['유리해','불리해'],1,'받는 금액은 그대로인데 물가가 올라서 살 수 있는 양이 줄어.'],
  ['수출과 수입','우리나라 물가가 다른 나라보다 많이 오르면 우리 상품의 수출은?',['늘어난다','줄어든다'],1,'우리 상품이 상대적으로 비싸져서 수출은 줄고 수입은 늘어.'],
  ['저축할까, 살까','물가가 빠르게 오를 것 같으면 사람들은 대체로?',['저축을 늘린다','저축을 줄이고 물건을 미리 산다'],1,'화폐 가치가 떨어질 것으로 보이면 저축보다 물건이나 실물 자산을 사려는 경향이 커져.'],
- ['월급은 그대로','월급은 그대로인데 물가가 내렸어. 월급으로 살 수 있는 양은?',['늘어난다','줄어든다','그대로다'],0,'같은 월급으로 더 많이 살 수 있으니 실질 소득이 늘어.'],
- ['빚 갚는 부담','갚을 금액이 정해진 뒤 물가가 올랐어. 빌린 사람이 느끼는 실질 부담은?',['커진다','작아진다'],1,'갚을 돈의 실질 가치가 낮아져서 빌린 사람의 부담은 작아져.']
+ ['월급은 그대로','월급은 그대로인데 물가가 내렸어. 월급으로 살 수 있는 양은?',['늘어난다','줄어든다','그대로다'],0,'물건값이 싸져서 같은 월급으로 더 많이 살 수 있어.'],
+ ['빚 갚는 부담','갚을 금액이 정해진 뒤 물가가 올랐어. 빌린 사람이 갚는 부담은?',['커진다','작아진다'],1,'갚을 돈은 그대로인데 그 돈으로 살 수 있는 양이 줄어서, 빌린 사람의 부담은 작아져.']
 ];
 // 계주 문항: 짧게 읽고 바로 고를 수 있게. 정답 비율이 높은 팀의 주자가 더 빨리 달린다.
 const relayEvents=[
@@ -32,8 +32,39 @@ const relayEvents=[
  ['집을 가진 사람','물가가 오를 때 집값도 함께 올랐어. 집을 가진 사람은?',['유리해','불리해'],0,'가진 집의 가격이 올라서 재산의 가치가 지켜지거나 늘어.'],
  ['정해진 돈을 받는 사람','물가가 빨리 오르면 특히 힘들어지는 사람은?',['물건을 많이 가진 사람','매달 정해진 돈을 받는 사람'],1,'연금처럼 정해진 돈을 받는 사람은 받는 돈은 그대로인데 살 수 있는 양이 줄어.']
 ];
+// 환율 주제(수업방을 '환율'로 만들면 팀 경기도 이 문제로 한다). 보기·정답 형식은 위와 같다.
+const tugFX=[
+ ['환율이란?','우리 돈과 다른 나라 돈을 바꾸는 비율을 무엇이라고 할까?',['환율','물가','이자율'],0,'환율은 두 나라 돈을 바꾸는 비율이야.'],
+ ['1달러 = 1,300원','1달러에 1,200원이던 것이 1,300원이 됐어. 원/달러 환율은?',['올랐다','내렸다','그대로다'],0,'1달러를 사는 데 필요한 원화가 늘었으니 환율이 오른 거야.'],
+ ['원화의 가치','원/달러 환율이 오르면 원화의 가치는?',['올라간다','떨어진다','변함없다'],1,'1달러에 더 많은 원화를 내야 하니 원화의 가치는 떨어진 거야.'],
+ ['수출 회사','원/달러 환율이 오르면 미국에 물건을 파는 수출 회사는?',['유리해','불리해'],0,'달러로 번 돈을 원화로 바꾸면 더 많은 원화가 돼.'],
+ ['미국 여행','원/달러 환율이 내리면 미국 여행 비용은?',['늘어난다','줄어든다'],1,'같은 달러를 더 적은 원화로 살 수 있어.'],
+ ['달러를 찾는 사람','해외여행·유학으로 달러를 사려는 사람이 크게 늘었어. 원/달러 환율은?',['오른다','내린다'],0,'달러를 찾는 사람이 많아지면 달러 값, 곧 환율이 올라.'],
+ ['수입 바나나','원/달러 환율이 오르면 수입 바나나 값은?',['오를 수 있다','내릴 수 있다'],0,'바나나를 사 오는 데 원화가 더 들어서 값이 오를 수 있어.'],
+ ['외국인 관광객','원/달러 환율이 오르면 한국에 놀러 온 미국인 관광객은?',['유리해','불리해'],0,'같은 달러를 바꾸면 원화를 더 많이 받아서 한국에서 더 많이 쓸 수 있어.']
+];
+const gourdFX=[
+ ['응원 머리띠 직구','10달러짜리 응원 머리띠를 해외 직구하려는데 원/달러 환율이 1,200원에서 1,300원이 됐어. 내야 할 돈은?',['1만 원','1만 2천 원','1만 3천 원'],2,'10달러 × 1,300원 = 1만 3천 원이야. 환율이 올라 원화를 더 내야 해.'],
+ ['체육복 수출 회사','체육복을 한 벌에 20달러를 받고 미국에 팔아. 원/달러 환율이 오르면 한 벌에 받는 원화는?',['늘어','줄어','같아'],0,'같은 20달러를 원화로 바꾸면 더 많은 원화가 돼.'],
+ ['미국 친구의 선물','미국 친구가 100달러를 줬어. 원/달러 환율이 내린 뒤 원화로 바꾸면 받는 돈은?',['늘어','줄어','같아'],1,'1달러로 받는 원화가 줄어서 바꾼 돈도 줄어.'],
+ ['원료를 사 오는 공장','달러로 원료를 사 오는 공장. 원/달러 환율이 오르면 원료를 사는 데 드는 원화는?',['늘어','줄어','같아'],0,'같은 달러를 사는 데 원화가 더 들어.'],
+ ['유학 간 언니','미국에서 공부하는 언니에게 매달 1,000달러를 보내. 원/달러 환율이 내리면 우리 집 부담은?',['커져','작아져','같아'],1,'1,000달러를 보내는 데 필요한 원화가 줄어.'],
+ ['달러 저금통','달러를 모아 둔 저금통이 있어. 원/달러 환율이 오른 뒤 원화로 바꾸면?',['더 많은 원화를 받아','더 적은 원화를 받아','같아'],0,'1달러가 더 많은 원화로 바뀌니까 이득이야.'],
+ ['환율과 물가','원/달러 환율이 크게 오르면 우리나라 물가는?',['오를 수 있다','내릴 수 있다'],0,'수입품과 원료를 사 오는 데 원화가 더 들어서 물건값이 오를 수 있어.'],
+ ['원화가 강해지면','원/달러 환율이 1,400원에서 1,200원으로 내렸어. 원화의 가치는?',['올랐다','떨어졌다','그대로다'],0,'1달러를 더 적은 원화로 살 수 있으니 원화의 가치가 올라간 거야.']
+];
+const relayFX=[
+ ['1달러 사기','1달러에 1,000원이던 환율이 1,200원이 됐어. 1,000원으로 1달러를 살 수 있을까?',['살 수 있어','살 수 없어'],1,'이제 1달러를 사려면 1,200원이 필요해.'],
+ ['미국 여행','원/달러 환율이 올랐어. 미국 여행을 가는 사람은?',['유리해','불리해'],1,'같은 달러를 사는 데 원화가 더 들어.'],
+ ['수출 회사','원/달러 환율이 올랐어. 미국에 물건을 파는 회사는?',['유리해','불리해'],0,'달러로 번 돈을 원화로 바꾸면 더 많아져.'],
+ ['수입 장난감 가게','원/달러 환율이 내렸어. 미국에서 장난감을 사 오는 가게는?',['유리해','불리해'],0,'같은 장난감을 더 적은 원화로 사 올 수 있어.'],
+ ['원화의 가치','원/달러 환율이 내리면 원화의 가치는?',['올라','떨어져'],0,'1달러를 더 적은 원화로 살 수 있으니 원화의 가치가 오른 거야.'],
+ ['외국인 관광객','원/달러 환율이 오르면 한국에 놀러 오는 외국인 관광객은?',['늘어날 수 있어','줄어들 수 있어'],0,'외국인에게 한국 여행이 싸게 느껴져서 관광객이 늘 수 있어.'],
+ ['달러로 빌린 돈','달러로 돈을 빌린 회사. 원/달러 환율이 오르면 갚을 부담은?',['커져','작아져'],0,'같은 달러를 갚는 데 원화가 더 많이 필요해.'],
+ ['달러를 찾는 사람','달러를 사려는 사람이 크게 늘었어. 원/달러 환율은?',['올라','내려'],0,'달러를 찾는 사람이 많아지면 달러 값, 곧 환율이 올라.']
+];
 export const relayNames=['빨강팀','파랑팀','노랑팀','초록팀','보라팀','주황팀'];
-const eventsOf=f=>f?.kind==='tug'?tugEvents:f?.kind==='relay'?relayEvents:events;
+const eventsOf=f=>{const fx=f?.topic==='exchange';return f?.kind==='tug'?(fx?tugFX:tugEvents):f?.kind==='relay'?(fx?relayFX:relayEvents):(fx?gourdFX:events)};
 const bySeat=room=>Object.entries(room.players||{}).sort(([,a],[,b])=>(a.seat??0)-(b.seat??0));
 // 계주 팀: 시작할 때 자리 순서대로 나눠 둔 배정(roster)을 쓴다. 그 뒤에 들어온 학생은 인원이 가장 적은 팀으로.
 function squadsOf(room){
@@ -84,9 +115,9 @@ export function festivalChange(room,action,b,token,now=Date.now()){
    const people=Object.keys(room.players||{}).length,n=Math.min(6,Math.max(2,Math.min(Number.isInteger(b.choice)?b.choice:4,people))),roster={};
    bySeat(room).forEach(([t],i)=>roster[t]=i%n);
    // legs: 속도가 바뀐 시각과 팀별 속도. 시작할 땐 모두 기본 속도 1로 달린다.
-   room.festival={version:2,kind:'relay',squads:n,roster,legs:[{at:now,speeds:Array(n).fill(1)}],opened:{0:now},active:true,index:0,phase:'open',goal:0};return;
+   room.festival={version:2,kind:'relay',topic:room.topic==='exchange'?'exchange':'price',squads:n,roster,legs:[{at:now,speeds:Array(n).fill(1)}],opened:{0:now},active:true,index:0,phase:'open',goal:0};return;
   }
-  room.festival={version:2,...(b.kind==='tug'?{kind:'tug'}:{}),active:true,index:0,phase:'open',goal:0};return;
+  room.festival={version:2,...(b.kind==='tug'?{kind:'tug'}:{}),topic:room.topic==='exchange'?'exchange':'price',active:true,index:0,phase:'open',goal:0};return;
  }
  if(!f||!f.active||b.round!==f.index||b.fieldPhase!==f.phase)return;
  if(action==='fieldReturn'&&f.phase==='end'){f.active=false;return;}
@@ -166,7 +197,7 @@ function rallyView(room, player, teacher) {
 const LAP_MS=30000; // 속도 1이면 한 바퀴 30초. 공개 때 정한 속도는 아래 BOOST_ 값만큼씩 줄어든다.
 const QUICK_MS=8000,SLOW_MS=30000;
 const relayScore=(p,f,r)=>{
- if(p.fieldAnswers?.[r]!==relayEvents[r][3])return 0;
+ if(p.fieldAnswers?.[r]!==eventsOf(f)[r][3])return 0;
  const used=(p.fieldAt?.[r]??Infinity)-(f.opened?.[r]??0);
  return .5+.5*Math.max(0,Math.min(1,1-(used-QUICK_MS)/(SLOW_MS-QUICK_MS)));
 };
@@ -186,7 +217,7 @@ export function relayLaps(legs,k,t){
 }
 export const relaySpeedNow=(legs,k,t)=>{const l=[...legs].reverse().find(x=>x.at<=t)||legs[0];return l?speedAt(l.speeds[k],t-l.at):1};
 function relayView(room,player,teacher){
- const f=room.festival,len=relayEvents.length,[title,text,options,correct,why]=relayEvents[f.index];
+ const f=room.festival,set=eventsOf(f),len=set.length,[title,text,options,correct,why]=set[f.index];
  const open=f.phase==='open',end=f.phase==='end',last=open?f.index-1:f.index,squad=squadsOf(room),list=bySeat(room);
  const legs=(f.legs||[]).map(l=>({at:l.at,round:l.round??null,speeds:l.speeds}));
  const teams=Array.from({length:f.squads},(_,k)=>({name:relayNames[k],members:0,hits:0,runner:null,speed:legs.at(-1)?.speeds[k]??1,cheers:0,cheerTotal:0}));
@@ -198,7 +229,7 @@ function relayView(room,player,teacher){
   if(answers[f.index]!=null)submitted++;
   if(p.fieldCheers?.[f.index])teams[k].cheers++;teams[k].cheerTotal+=Object.values(p.fieldCheers||{}).filter(Boolean).length;
   let right=0,total=0,streak=0,best=0,time=0;
-  for(let r=0;r<=last;r++){const v=answers[r];if(v!=null)total++;if(v!=null&&v===relayEvents[r][3]){right++;streak++;best=Math.max(best,streak);time+=(p.fieldAt?.[r]??0)-(f.opened?.[r]??0)}else streak=0}
+  for(let r=0;r<=last;r++){const v=answers[r];if(v!=null)total++;if(v!=null&&v===set[r][3]){right++;streak++;best=Math.max(best,streak);time+=(p.fieldAt?.[r]??0)-(f.opened?.[r]??0)}else streak=0}
   teams[k].hits+=right;
   records.push({name:p.name,team:k,correct:right,total,perfect:0,hits:right,best,avg:right?Math.round(time/right/100)/10:null});
   // 이번 문제를 빨리 맞힌 친구(잘한 사람만 알린다)

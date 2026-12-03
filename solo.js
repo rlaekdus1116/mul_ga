@@ -1,8 +1,8 @@
-import {gradeThrow} from './throw-rules.js?v=mx6s6xa1';
+import {gradeThrow} from './throw-rules.js?v=mx6slmi3';
 const challenges=[
  {title:'분식집 앞에서',text:'용돈은 한 달에 만 원으로 그대로야. 간식값이 전반적으로 오르면 내 용돈으로 살 수 있는 양은?',options:['줄어들어','늘어나','그대로야'],correct:0,why:'돈의 액수가 같아도 가격이 오르면 같은 돈으로 살 수 있는 양은 줄어.'},
- {title:'방송부의 약속',text:'방송부가 오늘 3만 원을 빌리고 한 달 뒤 똑같이 3만 원을 갚기로 했어. 그사이 예상보다 물가가 오르면 누구에게 유리할까?',options:['돈을 빌려준 사람','돈을 빌린 방송부'],correct:1,why:'돌려줄 3만 원으로 살 수 있는 양이 줄어들어. 빌린 방송부의 실질적인 상환 부담이 작아져.'},
- {title:'달리기 코치의 월급',text:'코치의 월급은 6% 올랐고 물가는 3% 올랐어. 월급 전체로 살 수 있는 양은 어떻게 됐을까?',options:['줄었어','그대로야','늘었어'],correct:2,why:'월급이 물가보다 더 큰 비율로 올랐으니 코치의 실질 소득은 늘었어.'}
+ {title:'방송부의 약속',text:'방송부가 오늘 3만 원을 빌리고 한 달 뒤 똑같이 3만 원을 갚기로 했어. 그사이 예상보다 물가가 오르면 누구에게 유리할까?',options:['돈을 빌려준 사람','돈을 빌린 방송부'],correct:1,why:'돌려줄 3만 원으로 살 수 있는 양이 줄어들어. 그래서 빌린 방송부가 갚는 부담이 작아져.'},
+ {title:'달리기 코치의 월급',text:'코치의 월급은 6% 올랐고 물가는 3% 올랐어. 월급 전체로 살 수 있는 양은 어떻게 됐을까?',options:['줄었어','그대로야','늘었어'],correct:2,why:'월급이 물가보다 더 큰 비율로 올랐으니 코치가 월급으로 살 수 있는 양은 늘었어.'}
 ];
 export function soloRace(saved, best, animal, save, setBest){
  let data=saved?.format===1&&Number.isInteger(saved.index)&&saved.index>=0&&saved.index<challenges.length?saved:null;
